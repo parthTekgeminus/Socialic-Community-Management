@@ -1,0 +1,40 @@
+{
+  "name": "socialic-backend",
+  "version": "0.1.0",
+  "description": "Socialic multi-community B2B networking & commerce backend (Phase 1 Bottom-Up)",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "db:init": "tsx src/scripts/init-collections.ts",
+    "db:seed:jsgif": "tsx src/scripts/seed-jsgif.ts",
+    "db:verify": "tsx src/scripts/verify-db.ts"
+  },
+  "keywords": [
+    "socialic",
+    "mongodb",
+    "multi-tenant",
+    "express",
+    "typescript"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "mongoose": "^9.9.2",
+    "zod": "^3.24.3"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.8",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.15.3",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}
