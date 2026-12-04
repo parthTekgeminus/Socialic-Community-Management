@@ -1,0 +1,127 @@
+import { Schema, model } from "mongoose";
+import { IPhoneEntry, PhoneEntrySchema } from "./common.schemas";
+
+export interface IBusinessAddress {
+  label: string;
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  state: string;
+  country: string;
+  pin: string;
+  landline?: string;
+  googleMapsUrl?: string;
+  location?: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+}
+
+export interface IBusiness {
+  businessId: string;
+  communityId: string;
+  ownerUid: string;
+  isVerified: boolean;
+  businessName: string;
+  category: string;
+  subCategory?: string;
+  entityType: string;
+  tagline?: string;
+  description?: string;
+  logoUrl?: string;
+  websiteUrl?: string;
+  specialities: string[];
+  keywords: string[];
+  hideOwnerInfo: boolean;
+  ownerContact: {
+    name: string;
+    phone: string;
+    email?: string;
+  };
+  phones: IPhoneEntry[];
+  emails: string[];
+  addresses: IBusinessAddress[];
+  customFields: Record<string, unknown>;
+  embedding?: number[];
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+const BusinessAddressSchema = new Schema<IBusinessAddress>(
+  {
+    label: { type: String, required: true, default: "Headquarters", trim: true },
+    addressLine1: { type: String, required: true, trim: true },
+    addressLine2: { type: String, trim: true },
+    city: { type: String, required: true, trim: true },
+    state: { type: String, required: true, trim: true },
+    country: { type: String, required: true, trim: true },
+    pin: { type: String, required: true, trim: true },
+    landline: { type: String, trim: true },
+    googleMapsUrl: { type: String, trim: true },
+    location: {
+      type: {
+        type: String,
+        enum: ["Point"],
+      },
+      coordinates: {
+        type: [Number],
+        default: undefined,
+      },
+    },
+  },
+  { _id: false }
+);
+
+const BusinessSchema = new Schema<IBusiness>(
+  {
+    businessId: { type: String, required: true, unique: true, trim: true },
+    communityId: { type: String, required: true, trim: true },
+    ownerUid: { type: String, required: true, trim: true },
+    isVerified: { type: Boolean, default: false },
+    businessName: { type: String, required: true, trim: true },
+    category: { type: String, required: true, trim: true },
+    subCategory: { type: String, trim: true },
+    entityType: { type: String, required: true, trim: true },
+    tagline: { type: String, trim: true },
+    description: { type: String, trim: true },
+    logoUrl: { type: String, trim: true },
+    websiteUrl: { type: String, trim: true },
+    specialities: { type: [String], default: [] },
+    keywords: { type: [String], default: [] },
+    hideOwnerInfo: { type: Boolean, default: false },
+    ownerContact: {
+      name: { type: String, required: true, trim: true },
+      phone: { type: String, required: true, trim: true },
+      email: { type: String, lowercase: true, trim: true },
+    },
+    phones: {
+      type: [PhoneEntrySchema],
+      default: [],
+      validate: [(v: IPhoneEntry[]) => v.length <= 10, "Maximum 10 phones per business"],
+    },
+    emails: {
+      type: [String],
+      default: [],
+      validate: [(v: string[]) => v.length <= 5, "Maximum 5 emails per business"],
+    },
+    addresses: {
+      type: [BusinessAddressSchema],
+      default: [],
+      validate: [(v: IBusinessAddress[]) => v.length <= 20, "Maximum 20 addresses per business"],
+    },
+    customFields: { type: Schema.Types.Mixed, default: {} },
+    embedding: { type: [Number], default: undefined },
+  },
+  {
+    timestamps: true,
+    strict: true,
+    minimize: false,
+    collection: "businesses",
+  }
+);
+
+BusinessSchema.index({ communityId: 1, ownerUid: 1 });
+BusinessSchema.index({ communityId: 1, category: 1, "addresses.city": 1 });
+BusinessSchema.index({ communityId: 1, businessName: 1 });
+
+export const BusinessModel = model<IBusiness>("Business", BusinessSchema);
