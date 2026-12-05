@@ -1,5 +1,5 @@
 import { connectDB, disconnectDB } from "../config/database";
-import { MODEL_REGISTRY } from "../models";
+import { PHASE1_MODEL_REGISTRY } from "../models/index";
 
 async function verifyDatabase(): Promise<void> {
   const conn = await connectDB();
@@ -16,7 +16,7 @@ async function verifyDatabase(): Promise<void> {
   );
 
   let missingCount = 0;
-  for (const { layer, collectionName } of MODEL_REGISTRY) {
+  for (const { layer, collectionName } of PHASE1_MODEL_REGISTRY) {
     const exists = live.has(collectionName);
     if (!exists) {
       missingCount += 1;
@@ -34,7 +34,7 @@ async function verifyDatabase(): Promise<void> {
   }
 
   console.log(
-    `\n[VERIFY] Total live collections: ${live.size}/${MODEL_REGISTRY.length} (missing: ${missingCount})\n`,
+    `\n[VERIFY] Total live collections: ${live.size}/${PHASE1_MODEL_REGISTRY.length} (missing: ${missingCount})\n`,
   );
   if (missingCount > 0) {
     process.exitCode = 1;

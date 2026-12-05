@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { MONGO_CONNECT_OPTIONS, verifyExpectedDbName } from "./database";
-import { MODEL_REGISTRY } from "../models";
+import { PHASE1_MODEL_REGISTRY } from "../models";
 
 describe("database config and Phase 1 model registry", () => {
   it("enforces EXPECTED_DB_NAME guard cleanly without throwing on match", () => {
@@ -22,8 +22,8 @@ describe("database config and Phase 1 model registry", () => {
   });
 
   it("registers all 14 unique Phase 1 collections", () => {
-    assert.equal(MODEL_REGISTRY.length, 14);
-    const names = new Set(MODEL_REGISTRY.map((entry) => entry.collectionName));
+    assert.equal(PHASE1_MODEL_REGISTRY.length, 14);
+    const names = new Set(PHASE1_MODEL_REGISTRY.map((entry) => entry.collectionName));
     assert.equal(names.size, 14);
   });
 });
