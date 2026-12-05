@@ -1,9 +1,45 @@
-import express, { Request, Response } from "express";
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
 import { CONFIG } from "./config/config";
 import { PHASE1_MODEL_REGISTRY } from "./models";
+import { tenantResolver } from "./middleware/tenantResolver";
+import { tenantRouter } from "./routes/tenant";
+
+const SUBDOMAIN_PROD_REGEX = /^[a-z0-9-]+\.socialic\.com$/;
+const SUBDOMAIN_LOCAL_REGEX = /^[a-z0-9-]+\.localhost$/;
+
+export function isAllowedOrigin(origin: string): boolean {
+  if (CONFIG.ALLOWED_ORIGINS.includes(origin)) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(origin);
+    const hostname = parsed.hostname.toLowerCase();
+
+    if (parsed.protocol === "https:" && SUBDOMAIN_PROD_REGEX.test(hostname)) {
+      return true;
+    }
+
+    if (
+      CONFIG.NODE_ENV !== "production" &&
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      SUBDOMAIN_LOCAL_REGEX.test(hostname)
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+
+  return false;
+}
 
 export function createApp() {
   const app = express();
@@ -11,7 +47,7 @@ export function createApp() {
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || CONFIG.ALLOWED_ORIGINS.includes(origin)) {
+        if (!origin || isAllowedOrigin(origin)) {
           callback(null, true);
           return;
         }
@@ -39,6 +75,7 @@ export function createApp() {
     });
   };
 
+  // Platform diagnostics stay outside tenant resolution so uptime probes work on bare hosts.
   app.get("/health", healthHandler);
   app.get("/api/health", healthHandler);
 
@@ -84,6 +121,22 @@ export function createApp() {
       totalRegistered: PHASE1_MODEL_REGISTRY.length,
       collections: summary,
     });
+  });
+
+  // Zero-trust boundary: all downstream /api/* domain routes require an active resolved tenant.
+  app.use("/api", tenantResolver);
+  app.use("/api/tenant", tenantRouter);
+
+  app.use((_req: Request, res: Response) => {
+    res.status(404).json({ error: "Route not found", code: "NOT_FOUND" });
+  });
+
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    void _next;
+    const message =
+      err instanceof Error ? err.message : "Internal server error";
+    const status = message.startsWith("Origin not allowed by CORS") ? 403 : 500;
+    res.status(status).json({ error: message });
   });
 
   return app;

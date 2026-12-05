@@ -1,1 +1,10 @@
 @import "tailwindcss";
+
+:root {
+    --tenant-primary: #1e3a8a;
+    --tenant-accent: #f59e0b;
+}
+
+body {
+    accent-color: var(--tenant-primary);
+}

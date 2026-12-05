@@ -1,5 +1,5 @@
 import { connectDB, disconnectDB } from "../config/database";
-import { MODEL_REGISTRY } from "../models";
+import { PHASE1_MODEL_REGISTRY } from "../models";
 
 function isCollectionExistsError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
@@ -23,10 +23,10 @@ async function initCollections(): Promise<void> {
   );
 
   console.log(
-    `\n[INIT] Provisioning ${MODEL_REGISTRY.length} Phase 1 collections in "${conn.name}"...\n`,
+    `\n[INIT] Provisioning ${PHASE1_MODEL_REGISTRY.length} Phase 1 collections in "${conn.name}"...\n`,
   );
 
-  for (const { layer, collectionName, model } of MODEL_REGISTRY) {
+  for (const { layer, collectionName, model } of PHASE1_MODEL_REGISTRY) {
     let createdNow = false;
     if (!existing.has(collectionName)) {
       try {

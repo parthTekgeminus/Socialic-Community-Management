@@ -4,7 +4,7 @@
   "description": "Socialic multi-community B2B networking & commerce backend (Phase 1 Bottom-Up)",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "nodemon",
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
@@ -34,6 +34,7 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.1",
     "@types/node": "^22.15.3",
+    "nodemon": "^3.1.14",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3"
   }
