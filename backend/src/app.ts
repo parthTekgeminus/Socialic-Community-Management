@@ -10,6 +10,9 @@ import { CONFIG } from "./config/config";
 import { PHASE1_MODEL_REGISTRY } from "./models";
 import { tenantResolver } from "./middleware/tenantResolver";
 import { tenantRouter } from "./routes/tenant";
+import { ZodError } from "zod";
+import { authRouter } from "./routes/auth";
+import { AuthError } from "./services/auth.service";
 
 const SUBDOMAIN_PROD_REGEX = /^[a-z0-9-]+\.socialic\.com$/;
 const SUBDOMAIN_LOCAL_REGEX = /^[a-z0-9-]+\.localhost$/;
@@ -126,6 +129,7 @@ export function createApp() {
   // Zero-trust boundary: all downstream /api/* domain routes require an active resolved tenant.
   app.use("/api", tenantResolver);
   app.use("/api/tenant", tenantRouter);
+  app.use("/api/auth", authRouter);
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: "Route not found", code: "NOT_FOUND" });
@@ -133,6 +137,24 @@ export function createApp() {
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     void _next;
+
+    if (err instanceof AuthError) {
+      res.status(err.statusCode).json({ error: err.message, code: err.code });
+      return;
+    }
+
+    if (err instanceof ZodError) {
+      res.status(400).json({
+        error: "Invalid request payload",
+        code: "VALIDATION_ERROR",
+        issues: err.issues.map((issue) => ({
+          path: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
+      return;
+    }
+
     const message =
       err instanceof Error ? err.message : "Internal server error";
     const status = message.startsWith("Origin not allowed by CORS") ? 403 : 500;
