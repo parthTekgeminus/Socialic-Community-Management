@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchBackendHealth } from "./services/healthApi";
 import type { HealthResponse } from "./types/health";
 import { useTenantStore } from "./stores/useTenantStore";
+import { AuthCard } from "./components/AuthCard";
 
 type HealthOutcome =
   | { status: "success"; data: HealthResponse }
@@ -177,6 +178,8 @@ export function App() {
                 </dl>
               </div>
             )}
+
+            <AuthCard />
 
             {health && (
               <div
