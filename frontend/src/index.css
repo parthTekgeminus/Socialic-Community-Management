@@ -1,10 +1,100 @@
 @import "tailwindcss";
 
+/*
+ * Theme tokens. The values below are the Agorapulse preset so the first paint
+ * is correct; src/theme/applyTheme.ts overwrites them per community.
+ * Components must use the semantic utilities below (bg-surface, text-ink,
+ * bg-primary, ...) and never raw colours, so every preset works everywhere.
+ */
 :root {
-    --tenant-primary: #1e3a8a;
-    --tenant-accent: #f59e0b;
+  --c-primary: #f7550c;
+  --c-primary-fill: #d54a0a;
+  --c-on-primary: #ffffff;
+  --c-link: #d54a0a;
+  --c-brand-text: #f7550c;
+  --c-accent: #f49349;
+  --c-bg: #f4f5e6;
+  --c-surface: #ffffff;
+  --c-surface-alt: #e9ebd3;
+  --c-ink: #132b4f;
+  --c-ink-muted: #4b5c78;
+  --c-line: #d3d6bf;
+  --c-info: #32adc7;
+  --c-success: #1f7a52;
+  --c-danger: #c2362a;
+  --f-heading: "Cabin", Helvetica, Arial, sans-serif;
+  --f-body: "Cabin", Helvetica, Arial, sans-serif;
+  --w-heading: 700;
+  --r-button: 9999px;
+  --r-field: 12px;
+  --r-card: 16px;
+  --sh-card: 0 1px 2px rgba(19, 43, 79, 0.06), 0 10px 28px rgba(19, 43, 79, 0.08);
+
+  /* Derived tints follow whichever colours are active. */
+  --c-primary-hover: color-mix(in oklab, var(--c-primary-fill) 86%, black);
+  --c-primary-soft: color-mix(in oklab, var(--c-primary) 12%, var(--c-surface));
+  --c-danger-soft: color-mix(in oklab, var(--c-danger) 10%, var(--c-surface));
+  --c-success-soft: color-mix(in oklab, var(--c-success) 12%, var(--c-surface));
+  --c-info-soft: color-mix(in oklab, var(--c-info) 14%, var(--c-surface));
 }
 
-body {
-    accent-color: var(--tenant-primary);
+@theme inline {
+  --color-page: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-alt: var(--c-surface-alt);
+  --color-ink: var(--c-ink);
+  --color-ink-muted: var(--c-ink-muted);
+  --color-line: var(--c-line);
+  --color-primary: var(--c-primary-fill);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-on-primary: var(--c-on-primary);
+  --color-brand: var(--c-brand-text);
+  --color-link: var(--c-link);
+  --color-accent: var(--c-accent);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+  --color-success: var(--c-success);
+  --color-success-soft: var(--c-success-soft);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+
+  --font-heading: var(--f-heading);
+  --font-body: var(--f-body);
+
+  --radius-btn: var(--r-button);
+  --radius-field: var(--r-field);
+  --radius-card: var(--r-card);
+
+  --shadow-card: var(--sh-card);
+}
+
+@layer base {
+  html {
+    background: var(--c-bg);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--f-body);
+    color: var(--c-ink);
+    background: var(--c-bg);
+    accent-color: var(--c-primary-fill);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--f-heading);
+    font-weight: var(--w-heading);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c-link);
+    outline-offset: 2px;
+  }
 }

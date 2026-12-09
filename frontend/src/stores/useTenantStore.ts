@@ -5,35 +5,12 @@ import {
   resolveDevTenantSlug,
 } from "../services/tenantApi";
 import type { PublicTenant } from "../types/tenant";
-
-const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-const DEFAULT_PRIMARY = "#1E3A8A";
-const DEFAULT_ACCENT = "#F59E0B";
-
-function safeHexColor(value: string | undefined, fallback: string): string {
-  return value && HEX_COLOR_REGEX.test(value) ? value : fallback;
-}
+import { useThemeStore } from "./useThemeStore";
 
 export function applyTenantBranding(tenant: PublicTenant | null): void {
+  useThemeStore.getState().syncFromBranding(tenant?.branding ?? null);
   if (typeof document === "undefined") return;
-  const root = document.documentElement;
-
-  if (!tenant) {
-    root.style.removeProperty("--tenant-primary");
-    root.style.removeProperty("--tenant-accent");
-    document.title = "Socialic";
-    return;
-  }
-
-  root.style.setProperty(
-    "--tenant-primary",
-    safeHexColor(tenant.branding.primaryColor, DEFAULT_PRIMARY),
-  );
-  root.style.setProperty(
-    "--tenant-accent",
-    safeHexColor(tenant.branding.accentColor, DEFAULT_ACCENT),
-  );
-  document.title = `${tenant.branding.name} — Socialic`;
+  document.title = tenant ? `${tenant.branding.name} — Socialic` : "Socialic";
 }
 
 function getTenantStorageKey(): string {

@@ -13,6 +13,9 @@ import { tenantRouter } from "./routes/tenant";
 import { ZodError } from "zod";
 import { authRouter } from "./routes/auth";
 import { AuthError } from "./services/auth.service";
+import { profileRouter } from "./routes/profile";
+import { businessRouter } from "./routes/business";
+import { AppError } from "./utils/errors";
 
 const SUBDOMAIN_PROD_REGEX = /^[a-z0-9-]+\.socialic\.com$/;
 const SUBDOMAIN_LOCAL_REGEX = /^[a-z0-9-]+\.localhost$/;
@@ -130,6 +133,8 @@ export function createApp() {
   app.use("/api", tenantResolver);
   app.use("/api/tenant", tenantRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/profile", profileRouter);
+  app.use("/api/businesses", businessRouter);
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: "Route not found", code: "NOT_FOUND" });
@@ -138,7 +143,7 @@ export function createApp() {
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     void _next;
 
-    if (err instanceof AuthError) {
+    if (err instanceof AuthError || err instanceof AuthError) {
       res.status(err.statusCode).json({ error: err.message, code: err.code });
       return;
     }

@@ -1,3 +1,5 @@
+import type { ThemeOverrides } from "../theme/types";
+
 export type CustomFieldType =
   | "text"
   | "textarea"
@@ -25,6 +27,9 @@ export interface TenantBranding {
   primaryColor: string;
   accentColor: string;
   typography?: string;
+  /** Preset id from src/theme/presets.ts. Unset on communities that predate presets. */
+  themeId?: string;
+  themeOverrides?: ThemeOverrides;
 }
 
 export interface TenantDependencies {
