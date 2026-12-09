@@ -17,11 +17,14 @@ export interface IBusinessAddress {
   };
 }
 
+export type BusinessPublicationStatus = "pending_review" | "published";
+
 export interface IBusiness {
   businessId: string;
   communityId: string;
   ownerUid: string;
   isVerified: boolean;
+  publicationStatus?: BusinessPublicationStatus;
   businessName: string;
   category: string;
   subCategory?: string;
@@ -78,6 +81,11 @@ const BusinessSchema = new Schema<IBusiness>(
     communityId: { type: String, required: true, trim: true },
     ownerUid: { type: String, required: true, trim: true },
     isVerified: { type: Boolean, default: false },
+    publicationStatus: {
+      type: String,
+      enum: ["pending_review", "published"],
+      default: "published",
+    },
     businessName: { type: String, required: true, trim: true },
     category: { type: String, required: true, trim: true },
     subCategory: { type: String, trim: true },
@@ -117,9 +125,10 @@ const BusinessSchema = new Schema<IBusiness>(
     strict: true,
     minimize: false,
     collection: "businesses",
-  }
+  },
 );
 
+BusinessSchema.index({ communityId: 1, publicationStatus: 1, isVerified: -1, businessName: 1 })
 BusinessSchema.index({ communityId: 1, ownerUid: 1 });
 BusinessSchema.index({ communityId: 1, category: 1, "addresses.city": 1 });
 BusinessSchema.index({ communityId: 1, businessName: 1 });

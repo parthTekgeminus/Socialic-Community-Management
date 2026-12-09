@@ -20,6 +20,7 @@ interface AuthState {
   verifyOtp: (otp: string) => Promise<void>;
   resetChallenge: () => void;
   clearError: () => void;
+  syncUser: (user: PublicUser) => void;
   logout: () => Promise<void>;
 }
 
@@ -126,6 +127,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       set({ error: null });
     }
   },
+
+  syncUser: (user) => set({ user }),
 
   logout: async () => {
     set({ submitting: true, error: null });

@@ -43,8 +43,14 @@ export function AppShell() {
   const name = tenant?.branding.name ?? "Socialic";
   const announcement = tenant?.feedConfig?.announcementText;
 
-  const nav: NavItem[] = [{ to: "/", label: "Home", end: true }];
-  if (user) nav.push({ to: "/dashboard", label: "Dashboard" });
+  const nav: NavItem[] = [
+    { to: "/", label: "Home", end: true },
+    { to: "/businesses", label: "Directory" },
+  ];
+  if (user) {
+    nav.push({ to: "/dashboard", label: "Dashboard" });
+    nav.push({ to: "/profile", label: "My profile" });
+  }
   if (import.meta.env.DEV) {
     nav.push({ to: "/themes", label: "Themes" });
     nav.push({ to: "/status", label: "Status" });
@@ -85,6 +91,14 @@ export function AppShell() {
                 <span className="hidden text-sm text-ink-muted sm:inline">
                   {user.phone}
                 </span>
+                <ButtonLink
+                  to="/businesses/new"
+                  variant="outline"
+                  size="sm"
+                  className="hidden sm:inline-flex"
+                >
+                  List a business
+                </ButtonLink>
                 <Button
                   variant="ghost"
                   size="sm"

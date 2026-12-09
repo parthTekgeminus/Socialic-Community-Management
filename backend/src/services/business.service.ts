@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import { z } from "zod";
-import { BusinessModel, type IBusiness } from "../models/business.model";
+import {
+  BusinessModel,
+  type BusinessPublicationStatus,
+  type IBusiness,
+} from "../models/business.model";
 import type { ICommunity } from "../models/community.model";
 import { UserModel, type IUser } from "../models/user.model";
 import { scopeByTenant } from "../repositories/tenant-scope";
@@ -65,6 +69,7 @@ export interface PublicBusinessDto {
   communityId: string;
   ownerUid: string;
   isVerified: boolean;
+  publicationStatus: BusinessPublicationStatus;
   businessName: string;
   category: string;
   subCategory?: string;
@@ -100,6 +105,7 @@ export function sanitizeBusinessForViewer(
     communityId: business.communityId,
     ownerUid: business.ownerUid,
     isVerified: business.isVerified,
+    publicationStatus: business.publicationStatus ?? "published",
     businessName: business.businessName,
     category: business.category,
     subCategory: business.subCategory,
@@ -129,6 +135,7 @@ export async function listBusinesses(params: {
   category?: string;
   city?: string;
   ownerUid?: string;
+  includePending?: boolean;
   page?: number;
   limit?: number;
   viewer?: { uid: string; role: IUser["role"] };
@@ -145,6 +152,12 @@ export async function listBusinesses(params: {
   if (params.category) filter.category = params.category;
   if (params.city) filter["addresses.city"] = params.city;
   if (params.ownerUid) filter.ownerUid = params.ownerUid;
+  if (!params.includePending) {
+    filter.$or = [
+      { publicationStatus: "published" },
+      { publicationStatus: { $exists: false } },
+    ];
+  }
 
   const scopedFilter = scopeByTenant(params.communityId, filter);
 
@@ -181,6 +194,17 @@ export async function getBusinessById(params: {
     throw new AppError(404, "BUSINESS_NOT_FOUND", "Business listing not found");
   }
 
+  const status = doc.publicationStatus ?? "published";
+  const isOwnerOrAdmin =
+    Boolean(params.viewer) &&
+    (params.viewer?.uid === doc.ownerUid ||
+      params.viewer?.role === "community_admin" ||
+      params.viewer?.role === "super_admin");
+
+  if (status === "pending_review" && !isOwnerOrAdmin) {
+    throw new AppError(404, "BUSINESS_NOT_FOUND", "Business listing not found");
+  }
+
   return sanitizeBusinessForViewer(doc, params.viewer);
 }
 
@@ -194,12 +218,14 @@ export async function createBusiness(params: {
     tenant.dataSchemas.businessFields,
     input.customFields,
   );
+  const publicationStatus: BusinessPublicationStatus = tenant.dependencies.requireAdminApproval ? "pending_review" : "published"; 
 
   const created = await BusinessModel.create({
     businessId: `biz_${crypto.randomUUID()}`,
     communityId: tenant.communityId,
     ownerUid,
     isVerified: false,
+    publicationStatus,
     businessName: input.businessName,
     category: input.category,
     subCategory: input.subCategory || undefined,
@@ -226,9 +252,12 @@ export async function createBusiness(params: {
     customFields: validatedCustomFields,
   });
 
-  await UserModel.updateOne(scopeByTenant(tenant.communityId, { uid: ownerUid }), {
-    $set: { isBusinessSubmitted: true },
-  }).exec();
+  await UserModel.updateOne(
+    scopeByTenant(tenant.communityId, { uid: ownerUid }),
+    {
+      $set: { isBusinessSubmitted: true },
+    },
+  ).exec();
 
   return sanitizeBusinessForViewer(created.toObject(), {
     uid: ownerUid,
@@ -270,20 +299,23 @@ export async function updateBusiness(params: {
 
   const setFields: Record<string, unknown> = {};
 
-  if (input.businessName !== undefined) setFields.businessName = input.businessName;
+  if (input.businessName !== undefined)
+    setFields.businessName = input.businessName;
   if (input.category !== undefined) setFields.category = input.category;
   if (input.subCategory !== undefined) {
     setFields.subCategory = input.subCategory || undefined;
   }
   if (input.entityType !== undefined) setFields.entityType = input.entityType;
-  if (input.tagline !== undefined) setFields.tagline = input.tagline || undefined;
+  if (input.tagline !== undefined)
+    setFields.tagline = input.tagline || undefined;
   if (input.description !== undefined) {
     setFields.description = input.description || undefined;
   }
   if (input.websiteUrl !== undefined) {
     setFields.websiteUrl = input.websiteUrl || undefined;
   }
-  if (input.specialities !== undefined) setFields.specialities = input.specialities;
+  if (input.specialities !== undefined)
+    setFields.specialities = input.specialities;
   if (input.keywords !== undefined) setFields.keywords = input.keywords;
   if (input.hideOwnerInfo !== undefined) {
     setFields.hideOwnerInfo = input.hideOwnerInfo;
