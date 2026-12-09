@@ -1,0 +1,121 @@
+import { useState } from "react";
+import { NavLink, Outlet } from "react-router";
+import { LogOut, X } from "lucide-react";
+import { CommunityLogo } from "../components/CommunityLogo";
+import { Button, ButtonLink } from "../components/ui/Button";
+import { useAuthStore } from "../stores/useAuthStore";
+import { useTenantStore } from "../stores/useTenantStore";
+
+interface NavItem {
+  to: string;
+  label: string;
+  end?: boolean;
+}
+
+function AnnouncementBar({ text }: { text: string }) {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+
+  return (
+    <div className="bg-primary text-on-primary">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 text-sm sm:px-6">
+        <p className="text-balance">{text}</p>
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label="Dismiss announcement"
+          className="shrink-0 rounded-full p-1 hover:bg-on-primary/15"
+        >
+          <X aria-hidden="true" className="size-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function AppShell() {
+  const tenant = useTenantStore((s) => s.tenant);
+  const user = useAuthStore((s) => s.user);
+  const initializing = useAuthStore((s) => s.initializing);
+  const submitting = useAuthStore((s) => s.submitting);
+  const logout = useAuthStore((s) => s.logout);
+
+  const name = tenant?.branding.name ?? "Socialic";
+  const announcement = tenant?.feedConfig?.announcementText;
+
+  const nav: NavItem[] = [{ to: "/", label: "Home", end: true }];
+  if (user) nav.push({ to: "/dashboard", label: "Dashboard" });
+  if (import.meta.env.DEV) {
+    nav.push({ to: "/themes", label: "Themes" });
+    nav.push({ to: "/status", label: "Status" });
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      {announcement && <AnnouncementBar text={announcement} />}
+
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+          <NavLink to="/" className="flex items-center gap-3">
+            <CommunityLogo />
+            <span className="font-heading text-lg font-bold text-ink">
+              {name}
+            </span>
+          </NavLink>
+
+          <nav
+            aria-label="Main"
+            className="order-last -mx-1 flex w-full gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto"
+          >
+            {nav.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className="rounded-btn px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-ink-muted hover:bg-surface-alt hover:text-ink aria-[current=page]:bg-primary-soft aria-[current=page]:text-link"
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-3">
+            {user ? (
+              <>
+                <span className="hidden text-sm text-ink-muted sm:inline">
+                  {user.phone}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void logout()}
+                  loading={submitting}
+                >
+                  <LogOut aria-hidden="true" className="size-4" />
+                  Sign out
+                </Button>
+              </>
+            ) : (
+              !initializing && (
+                <ButtonLink to="/sign-in" size="sm">
+                  Sign in
+                </ButtonLink>
+              )
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <Outlet />
+      </main>
+
+      <footer className="border-t border-line bg-surface">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-sm text-ink-muted sm:px-6">
+          <span>{name}</span>
+          <span>Powered by Socialic</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

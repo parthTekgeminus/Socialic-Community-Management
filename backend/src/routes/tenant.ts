@@ -1,3 +1,4 @@
+import { getTenantTaxonomies } from "../services/taxonomy.service";
 import { Router, type Request, type Response } from "express";
 import { CONFIG } from "../config/config";
 import type { ICommunity } from "../models/community.model";
@@ -59,4 +60,24 @@ tenantRouter.get("/bootstrap", (req: Request, res: Response) => {
   );
 
   res.json(buildPublicTenantPayload(tenant));
+});
+
+tenantRouter.get("/taxonomies", async (req: Request, res: Response) => {
+  const tenant = req.tenant;
+  if (!tenant) {
+    res.status(500).json({
+      error: "Tenant context missing",
+      code: "TENANT_CONTEXT_MISSING",
+    });
+    return;
+  }
+
+  const taxonomies = await getTenantTaxonomies(tenant);
+  res.setHeader("Vary", "Host Origin, x-tenant-slug");
+  res.setHeader(
+    "Cache-Control",
+    CONFIG.NODE_ENV === "production" ? "public, max-age=30" : "no-store",
+  );
+
+  res.status(200).json(taxonomies);
 });

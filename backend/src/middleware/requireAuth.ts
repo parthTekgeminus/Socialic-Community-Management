@@ -46,6 +46,34 @@ export function requireAuth(
   }
 }
 
+export function optionalAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void {
+  const tenant = req.tenant;
+  if (!tenant) {
+    res.status(500).json({
+      error: "Tenant context missing",
+      code: "TENANT_CONTEXT_MISSING",
+    });
+    return;
+  }
+
+  const token = extractBearerToken(req.headers.authorization);
+  if (!token) {
+    next();
+    return;
+  }
+
+  try {
+    req.auth = verifyAccessToken(token, tenant.communityId);
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
 export function requireRole(...allowedRoles: IUser["role"][]) {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!req.auth) {
