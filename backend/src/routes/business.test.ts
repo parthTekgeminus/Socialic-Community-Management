@@ -70,10 +70,9 @@ describe("Topic 3 routes: optionalAuth & directory guards", () => {
     );
     assert.throws(
       () =>
-        assertDirectoryReadAccess(
-          { tenant: publicTenant } as Request,
-          { requireMine: true },
-        ),
+        assertDirectoryReadAccess({ tenant: publicTenant } as Request, {
+          requireMine: true,
+        }),
       (err: unknown) =>
         err instanceof AppError && err.code === "AUTHENTICATION_REQUIRED",
     );
@@ -94,5 +93,7 @@ describe("Topic 3 routes: optionalAuth & directory guards", () => {
     });
 
     assert.throws(() => ListBusinessesQuerySchema.parse({ limit: "200" }));
+    
+    assert.equal(ListBusinessesQuerySchema.parse({}).page, 1);
   });
 });

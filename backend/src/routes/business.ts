@@ -15,7 +15,7 @@ export const ListBusinessesQuerySchema = z.object({
   category: z.string().trim().min(1).max(100).optional(),
   city: z.string().trim().min(1).max(80).optional(),
   mine: z.enum(["true", "false"]).optional(),
-  page: z.coerce.number().int().min(1).max(50).default(20),
+  page: z.coerce.number().int().min(1).max(500).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
@@ -69,11 +69,15 @@ businessRouter.get("/", optionalAuth, async (req: Request, res: Response) => {
     ? { uid: req.auth.sub, role: req.auth.role }
     : undefined;
 
+  const isAdmin = 
+    req.auth?.role === "community_admin" || req.auth?.role === "super_admin";
+
   const result = await listBusinesses({
     communityId: req.tenant!.communityId,
     category: query.category,
     city: query.city,
     ownerUid: mineOnly ? req.auth?.sub : undefined,
+    includePending: mineOnly || isAdmin,
     page: query.page,
     limit: query.limit,
     viewer,

@@ -3,75 +3,9 @@ import type {
   OtpRequestResponse,
   PublicUser,
 } from "../types/auth";
-import { resolveDevTenantSlug } from "./tenantApi";
+import { requestJson } from "./apiClient";
 
-export class ApiRequestError extends Error {
-  public readonly status: number;
-  public readonly code?: string;
-
-  constructor(status: number, message: string, code?: string) {
-    super(message);
-    this.name = "ApiRequestError";
-    this.status = status;
-    this.code = code;
-  }
-}
-
-async function requestJson<T>(
-  url: string,
-  options: {
-    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-    body?: unknown;
-    accessToken?: string;
-    includeCredentials?: boolean;
-    signal?: AbortSignal;
-  },
-): Promise<T> {
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-  };
-
-  const devSlug = resolveDevTenantSlug();
-  if (devSlug) {
-    headers["x-tenant-slug"] = devSlug;
-  }
-  if (options.accessToken) {
-    headers.Authorization = `Bearer ${options.accessToken}`;
-  }
-  if (options.body !== undefined) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  const response = await fetch(url, {
-    method: options.method,
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    credentials: options.includeCredentials ? "include" : "same-origin",
-    signal: options.signal,
-  });
-
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.includes("application/json")) {
-    throw new ApiRequestError(
-      response.status,
-      `Expected JSON from ${url}, received HTTP ${response.status}`,
-    );
-  }
-
-  const data = (await response.json()) as T & {
-    error?: string;
-    code?: string;
-  };
-  if (!response.ok) {
-    throw new ApiRequestError(
-      response.status,
-      data.error ?? `Request failed (HTTP ${response.status})`,
-      data.code,
-    );
-  }
-
-  return data;
-}
+export { ApiRequestError } from "./apiClient";
 
 export function requestOtpApi(
   phone: string,
