@@ -29,7 +29,7 @@ async function seedJsgifSample(): Promise<void> {
     planTier: "enterprise" as const,
     status: "active" as const,
     branding: {
-      name: "JSGIF Business Network",
+      name: "Socialic",
       tagline: "Trusted Jain Social Group Business & Trade Community",
       primaryColor: "#1E3A8A",
       accentColor: "#F59E0B",

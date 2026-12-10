@@ -130,8 +130,13 @@ export function sanitizeBusinessForViewer(
   };
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export async function listBusinesses(params: {
   communityId: string;
+  q?: string;
   category?: string;
   city?: string;
   ownerUid?: string;
@@ -148,22 +153,47 @@ export async function listBusinesses(params: {
   const page = Math.max(1, params.page ?? 1);
   const limit = Math.min(50, Math.max(1, params.limit ?? 20));
   const filter: Record<string, unknown> = {};
+  const andConditions: Record<string, unknown>[] = [];
 
   if (params.category) filter.category = params.category;
-  if (params.city) filter["addresses.city"] = params.city;
+  if (params.city) {
+    filter["addresses.city"] = {
+      $regex: new RegExp(escapeRegExp(params.city), "i"),
+    };
+  }
   if (params.ownerUid) filter.ownerUid = params.ownerUid;
   if (!params.includePending) {
-    filter.$or = [
-      { publicationStatus: "published" },
-      { publicationStatus: { $exists: false } },
-    ];
+    andConditions.push({
+      $or: [
+        { publicationStatus: "published" },
+        { publicationStatus: { $exists: false } },
+      ],
+    });
+  }
+  if (params.q) {
+    const pattern = new RegExp(escapeRegExp(params.q), "i");
+    andConditions.push({
+      $or: [
+        { businessName: pattern },
+        { tagline: pattern },
+        { description: pattern },
+        { category: pattern },
+        { subCategory: pattern },
+        { specialities: pattern },
+        { keywords: pattern },
+        { "addresses.city": pattern },
+      ],
+    });
+  }
+  if (andConditions.length > 0) {
+    filter.$and = andConditions;
   }
 
   const scopedFilter = scopeByTenant(params.communityId, filter);
 
   const [docs, total] = await Promise.all([
     BusinessModel.find(scopedFilter)
-      .sort({ isVerified: -1, businessName: 1 })
+      .sort({ isVerfied: -1, businessName: 1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean<IBusiness[]>()
@@ -218,7 +248,10 @@ export async function createBusiness(params: {
     tenant.dataSchemas.businessFields,
     input.customFields,
   );
-  const publicationStatus: BusinessPublicationStatus = tenant.dependencies.requireAdminApproval ? "pending_review" : "published"; 
+  const publicationStatus: BusinessPublicationStatus = tenant.dependencies
+    .requireAdminApproval
+    ? "pending_review"
+    : "published";
 
   const created = await BusinessModel.create({
     businessId: `biz_${crypto.randomUUID()}`,
