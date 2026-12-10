@@ -10,7 +10,10 @@ import { useThemeStore } from "./useThemeStore";
 export function applyTenantBranding(tenant: PublicTenant | null): void {
   useThemeStore.getState().syncFromBranding(tenant?.branding ?? null);
   if (typeof document === "undefined") return;
-  document.title = tenant ? `${tenant.branding.name} — Socialic` : "Socialic";
+  document.title = 
+  tenant && tenant.branding.name !== "Socialic"
+    ? `${tenant.branding.name} — Socialic` 
+    : "Socialic";
 }
 
 function getTenantStorageKey(): string {

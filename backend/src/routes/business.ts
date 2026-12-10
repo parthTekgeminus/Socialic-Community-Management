@@ -12,6 +12,7 @@ import {
 import { AppError } from "../utils/errors";
 
 export const ListBusinessesQuerySchema = z.object({
+  q: z.string().trim().min(1).max(120).optional(),
   category: z.string().trim().min(1).max(100).optional(),
   city: z.string().trim().min(1).max(80).optional(),
   mine: z.enum(["true", "false"]).optional(),
@@ -74,6 +75,7 @@ businessRouter.get("/", optionalAuth, async (req: Request, res: Response) => {
 
   const result = await listBusinesses({
     communityId: req.tenant!.communityId,
+    q: query.q,
     category: query.category,
     city: query.city,
     ownerUid: mineOnly ? req.auth?.sub : undefined,

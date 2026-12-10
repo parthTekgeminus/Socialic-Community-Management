@@ -50,6 +50,13 @@ export interface BusinessDirectoryAddress {
   state: string;
   country: string;
   pin: string;
+  landline?: string;
+  googleMapsUrl?: string;
+}
+
+export interface BusinessPhoneEntry {
+  number: string;
+  type: "mobile" | "landline" | "whatsapp";
 }
 
 export interface BusinessDirectoryItem {
@@ -59,16 +66,21 @@ export interface BusinessDirectoryItem {
   subCategory?: string;
   entityType: string;
   tagline?: string;
+  description?: string;
+  logoUrl?: string;
   websiteUrl?: string;
   isVerified: boolean;
   publicationStatus: PublicationStatus;
   specialities: string[];
+  keywords: string[];
   hideOwnerInfo: boolean;
   ownerContact?: {
     name: string;
     phone: string;
     email?: string;
   };
+  phones: BusinessPhoneEntry[];
+  emails: string[];
   addresses: BusinessDirectoryAddress[];
 }
 
@@ -90,8 +102,10 @@ export async function createBusiness(
 }
 
 export interface BusinessDirectoryQuery {
+  q?: string;
   category?: string;
   city?: string;
+  mine?: boolean;
   page?: number;
   limit?: number;
   accessToken?: string | null;
@@ -106,8 +120,10 @@ export interface BusinessListResponse {
 }
 
 export async function listBusinesses({
+  q,
   category,
   city,
+  mine,
   page = 1,
   limit = 12,
   accessToken,
@@ -118,8 +134,10 @@ export async function listBusinesses({
     limit: String(limit),
   });
 
+  if (q) params.set("q", q);
   if (category) params.set("category", category);
   if (city) params.set("city", city);
+  if (mine) params.set("mine", "true");
 
   return requestJson<BusinessListResponse>(
     `/api/businesses?${params.toString()}`,

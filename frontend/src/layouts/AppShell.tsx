@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
-import { LogOut, X } from "lucide-react";
+import { LogOut, UserRound, X } from "lucide-react";
 import { CommunityLogo } from "../components/CommunityLogo";
+import { Footer } from "../components/Footer";
+import { ThemeMenu } from "../components/ThemeMenu";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { useAuthStore } from "../stores/useAuthStore";
 import { useTenantStore } from "../stores/useTenantStore";
@@ -49,11 +51,6 @@ export function AppShell() {
   ];
   if (user) {
     nav.push({ to: "/dashboard", label: "Dashboard" });
-    nav.push({ to: "/profile", label: "My profile" });
-  }
-  if (import.meta.env.DEV) {
-    nav.push({ to: "/themes", label: "Themes" });
-    nav.push({ to: "/status", label: "Status" });
   }
 
   return (
@@ -85,10 +82,10 @@ export function AppShell() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-3">
-            {user ? (
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            {user && (
               <>
-                <span className="hidden text-sm text-ink-muted sm:inline">
+                <span className="hidden text-sm text-ink-muted lg:inline">
                   {user.phone}
                 </span>
                 <ButtonLink
@@ -99,6 +96,21 @@ export function AppShell() {
                 >
                   List a business
                 </ButtonLink>
+              </>
+            )}
+
+            <ThemeMenu />
+
+            {user ? (
+              <>
+                <NavLink
+                  to="/profile"
+                  aria-label="My profile"
+                  title="My profile"
+                  className="grid size-9 place-items-center rounded-full border border-line bg-surface text-ink-muted transition hover:bg-surface-alt hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary-soft aria-[current=page]:text-link"
+                >
+                  <UserRound aria-hidden="true" className="size-4" />
+                </NavLink>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -124,12 +136,7 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-sm text-ink-muted sm:px-6">
-          <span>{name}</span>
-          <span>Powered by Socialic</span>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
