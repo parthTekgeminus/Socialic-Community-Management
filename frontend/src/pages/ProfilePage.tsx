@@ -25,6 +25,8 @@ import {
 import { useAuthStore } from "../stores/useAuthStore";
 import { useTenantStore } from "../stores/useTenantStore";
 import { UserRound } from "lucide-react";
+import { motion } from "framer-motion";
+import { MyBusinessesSection } from "../components/MyBusinessesSection";
 
 interface ProfileFormValues {
   firstName: string;
@@ -222,26 +224,50 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-      <Link
-        to="/dashboard"
-        className="text-sm font-semibold text-link hover:underline"
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="relative overflow-hidden rounded-card border border-line bg-surface"
       >
-        ← Dashboard
-      </Link>
-      <div className="mt-5 max-w-2xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.12em] text-link">
-          Member setup · 1 of 2
-        </p>
-        <h1 className="mt-2 text-3xl text-ink sm:text-4xl">
-          Your member profile
-        </h1>
-        <p className="mt-3 text-ink-muted">
-          Help people in your community recognize you and understand what you
-          do.
-        </p>
+        <div aria-hidden="true" className="h-24 bg-brand-gradient sm:h-28" />
+        <div className="px-6 pb-6 sm:px-8">
+          <span
+            aria-hidden="true"
+            className="-mt-10 grid size-20 place-items-center rounded-2xl bg-surface font-heading text-2xl font-bold text-link shadow-card ring-4 ring-surface"
+          >
+            {((form.firstName[0] ?? "") + (form.lastName[0] ?? "")).toUpperCase() || (
+              <UserRound className="size-8" />
+            )}
+          </span>
+          <div className="mt-4 grid gap-1 sm:flex sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h1 className="truncate text-2xl text-ink sm:text-3xl">
+                {[form.firstName, form.lastName].filter(Boolean).join(" ") ||
+                  "Your profile"}
+              </h1>
+              <p className="mt-1 text-ink-muted">
+                {[form.designation, form.employer]
+                  .filter(Boolean)
+                  .join(" at ") ||
+                  "Tell members who you are and what you do."}
+              </p>
+            </div>
+            <Link
+              to="/dashboard"
+              className="text-sm font-semibold text-link hover:underline"
+            >
+              Back to dashboard
+            </Link>
+          </div>
+        </div>
+      </motion.div>
+
+      <div className="mt-10">
+        <MyBusinessesSection hideWhenEmpty />
       </div>
 
-      <Card className="mt-8 p-5 sm:p-8">
+      <Card className="mt-10 p-5 sm:p-8">
         {error && (
           <div className="mb-6">
             <Alert tone="error" title="We couldn’t save your profile">

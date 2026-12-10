@@ -1,18 +1,16 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
+import { motion } from "framer-motion";
 import {
   ArrowUpRight,
-  BadgeCheck,
   ExternalLink,
   MapPin,
   Phone,
   Search,
-  Store,
   X,
 } from "lucide-react";
 import { BusinessDetailDialog } from "../components/BusinessDetailDialog";
 import { Alert } from "../components/ui/Alert";
-import { Badge } from "../components/ui/Badge";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { ApiRequestError, getApiErrorMessage } from "../services/apiClient";
@@ -25,7 +23,6 @@ import {
   type TenantCategory,
 } from "../services/taxonomiesApi";
 import { useAuthStore } from "../stores/useAuthStore";
-import { useTenantStore } from "../stores/useTenantStore";
 import { initialsOf, safeHttpUrl } from "../utils/formatters";
 
 const PAGE_SIZE = 12;
@@ -165,7 +162,6 @@ function DirectorySearchForm({
 }
 
 export function BusinessDirectoryPage() {
-  const tenant = useTenantStore((s) => s.tenant);
   const accessToken = useAuthStore((s) => s.accessToken);
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -272,27 +268,22 @@ export function BusinessDirectoryPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-link">
-            {tenant?.branding.name ?? "Socialic"} Directory
-          </p>
-          <h1 className="mt-2 text-3xl text-ink sm:text-4xl">
-            Business directory
-          </h1>
-          <p className="mt-2 text-ink-muted">
-            Discover verified suppliers, service providers, and community-owned
-            businesses.
-          </p>
-        </div>
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="max-w-2xl"
+      >
+        <h1 className="text-3xl text-ink sm:text-5xl">
+          Find the right member business.
+        </h1>
+        <p className="mt-3 text-lg text-ink-muted">
+          Search suppliers, manufacturers and service providers by what they
+          make, where they are, or who runs them.
+        </p>
+      </motion.div>
 
-        <ButtonLink to="/businesses/new" size="md">
-          <Store aria-hidden="true" className="size-4" />
-          List your business
-        </ButtonLink>
-      </div>
-
-      <Card className="mt-7 p-4 sm:p-5">
+      <Card className="mt-8 p-4 sm:p-5">
         <DirectorySearchForm
           key={`${appliedQ}|${appliedCity}|${resetVersion}`}
           initialQ={appliedQ}
@@ -443,7 +434,7 @@ export function BusinessDirectoryPage() {
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((business) => {
+              {items.map((business, index) => {
                 const primaryAddress = business.addresses[0];
                 const locationText = primaryAddress
                   ? [primaryAddress.city, primaryAddress.state]
@@ -459,21 +450,32 @@ export function BusinessDirectoryPage() {
                   business.specialities.length - shownSpecialities.length;
 
                 return (
-                  <article
+                  <motion.article
                     key={business.businessId}
-                    className="group flex flex-col rounded-card border border-line/80 bg-surface p-5 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 motion-reduce:hover:translate-y-0"
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      delay: Math.min(index, 8) * 0.04,
+                      duration: 0.35,
+                    }}
+                    whileHover={{ y: -4 }}
+                    className="group relative flex flex-col overflow-hidden rounded-card border border-line/80 bg-surface p-5 transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-card"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-brand-gradient transition-transform duration-300 group-hover:scale-x-100"
+                    />
                     <header className="flex items-start gap-3">
                       {logo ? (
                         <img
                           src={logo}
                           alt=""
-                          className="size-11 shrink-0 rounded-xl border border-line object-cover"
+                          className="size-12 shrink-0 rounded-xl border border-line object-cover"
                         />
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft font-heading text-sm font-bold text-link"
+                          className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-gradient font-heading text-sm font-bold text-on-primary"
                         >
                           {initialsOf(business.businessName, "B")}
                         </span>
@@ -490,18 +492,9 @@ export function BusinessDirectoryPage() {
                               {business.businessName}
                             </button>
                           </h2>
-                          {business.isVerified && (
-                            <Badge tone="success">
-                              <BadgeCheck
-                                aria-hidden="true"
-                                className="mr-1 size-3.5"
-                              />
-                              Verified
-                            </Badge>
-                          )}
                         </div>
 
-                        <p className="mt-0.5 text-xs font-medium text-link">
+                        <p className="mt-0.5 text-sm text-ink-muted">
                           {business.category}
                           {business.subCategory
                             ? ` · ${business.subCategory}`
@@ -592,7 +585,7 @@ export function BusinessDirectoryPage() {
                         </div>
                       </div>
                     </footer>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>

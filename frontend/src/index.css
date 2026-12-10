@@ -98,3 +98,25 @@
     outline-offset: 2px;
   }
 }
+
+/* Decorative layers shared by the shell and the home page; they follow the active theme. */
+@utility bg-hero-glow {
+  background:
+    radial-gradient(60% 60% at 15% 10%, color-mix(in oklab, var(--c-primary) 22%, transparent), transparent 70%),
+    radial-gradient(50% 50% at 90% 20%, color-mix(in oklab, var(--c-accent) 22%, transparent), transparent 70%);
+}
+@utility bg-grid-faint {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--c-ink) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--c-ink) 6%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+@utility text-gradient-brand {
+  background-image: linear-gradient(100deg, var(--c-brand-text), var(--c-accent));
+  background-clip: text;
+  color: transparent;
+}
+@utility bg-brand-gradient {
+  background-image: linear-gradient(120deg, var(--c-primary-fill), color-mix(in oklab, var(--c-primary-fill) 55%, var(--c-accent)));
+}

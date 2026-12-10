@@ -16,8 +16,8 @@ interface AuthState {
   submitting: boolean;
   error: string | null;
   restoreSession: () => Promise<void>;
-  requestOtp: (phone: string) => Promise<void>;
-  verifyOtp: (otp: string) => Promise<void>;
+  requestOtp: (phone: string) => Promise<boolean>;
+  verifyOtp: (otp: string) => Promise<boolean>;
   resetChallenge: () => void;
   clearError: () => void;
   syncUser: (user: PublicUser) => void;
@@ -81,11 +81,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     try {
       const challenge = await requestOtpApi(phone);
       set({ challenge, submitting: false, error: null });
+      return true;
     } catch (err) {
       set({
         submitting: false,
         error: err instanceof Error ? err.message : "Failed to send OTP",
       });
+      return false;
     }
   },
 
@@ -93,7 +95,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     const challenge = get().challenge;
     if (!challenge) {
       set({ error: "Request a verification code first" });
-      return;
+      return false;
     }
 
     set({ submitting: true, error: null });
@@ -110,11 +112,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         submitting: false,
         error: null,
       });
+      return true;
     } catch (err) {
       set({
         submitting: false,
         error: err instanceof Error ? err.message : "Invalid verification code",
       });
+      return false;
     }
   },
 

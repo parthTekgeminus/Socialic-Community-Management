@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { Link } from "react-router";
 import {
   BadgeCheck,
   Building2,
@@ -7,11 +8,13 @@ import {
   Mail,
   MapPin,
   MessageCircle,
+  Pencil,
   Phone,
   UserRound,
   X,
 } from "lucide-react";
 import type { BusinessDirectoryItem } from "../services/businessApi";
+import { useAuthStore } from "../stores/useAuthStore";
 import { formatHostname, initialsOf, safeHttpUrl } from "../utils/formatters";
 import { Badge } from "./ui/Badge";
 
@@ -40,6 +43,12 @@ export function BusinessDetailDialog({
     }
   }, [business]);
 
+  const user = useAuthStore((store) => store.user);
+  const canEdit =
+    Boolean(user && business) &&
+    (user?.uid === business?.ownerUid ||
+      user?.role === "community_admin" ||
+      user?.role === "super_admin");
   const website = safeHttpUrl(business?.websiteUrl);
   const logo = safeHttpUrl(business?.logoUrl);
 
@@ -106,14 +115,27 @@ export function BusinessDetailDialog({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close details"
-              className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-page text-ink-muted transition hover:bg-surface-alt hover:text-ink"
-            >
-              <X aria-hidden="true" className="size-4" />
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {canEdit && business && (
+                <Link
+                  to={`/businesses/${encodeURIComponent(business.businessId)}/edit`}
+                  onClick={onClose}
+                  aria-label={`Edit ${business.businessName}`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-page px-3 text-xs font-semibold text-ink transition hover:bg-surface-alt"
+                >
+                  <Pencil aria-hidden="true" className="size-3.5" />
+                  Edit
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close details"
+                className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-page text-ink-muted transition hover:bg-surface-alt hover:text-ink"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </div>
           </div>
 
           <div className="mt-5 space-y-6">

@@ -298,21 +298,12 @@ export async function createBusiness(params: {
   });
 }
 
-export async function updateBusiness(params: {
-  tenant: ICommunity;
-  businessId: string;
-  actorUid: string;
-  actorRole: IUser["role"];
-  input: UpdateBusinessInput;
-}): Promise<PublicBusinessDto> {
-  const { tenant, businessId, actorUid, actorRole, input } = params;
-
-  const existing = await BusinessModel.findOne(
-    scopeByTenant(tenant.communityId, { businessId }),
-  )
-    .lean<IBusiness>()
-    .exec();
-
+export function assertCanManageBusiness(
+  existing: IBusiness | null,
+  actorUid: string,
+  actorRole: IUser["role"],
+  action: "edit" | "delete",
+): IBusiness {
   if (!existing) {
     throw new AppError(404, "BUSINESS_NOT_FOUND", "Business listing not found");
   }
@@ -326,29 +317,51 @@ export async function updateBusiness(params: {
     throw new AppError(
       403,
       "FORBIDDEN",
-      "You can only edit businesses that you own",
+      `You can only ${action} businesses that you own`,
     );
   }
 
-  const setFields: Record<string, unknown> = {};
+  return existing;
+}
 
-  if (input.businessName !== undefined)
+export interface BusinessUpdateOps {
+  $set?: Record<string, unknown>;
+  $unset?: Record<string, 1>;
+}
+
+const OPTIONAL_CLEARED_STRING_FIELDS = [
+  "subCategory",
+  "tagline",
+  "description",
+  "websiteUrl",
+] as const;
+
+export function buildBusinessUpdateOps(
+  input: UpdateBusinessInput,
+  businessFieldSpecs: Parameters<typeof validateTenantCustomFields>[0],
+): BusinessUpdateOps {
+  const setFields: Record<string, unknown> = {};
+  const unsetFields: Record<string, 1> = {};
+
+  if (input.businessName !== undefined) {
     setFields.businessName = input.businessName;
+  }
   if (input.category !== undefined) setFields.category = input.category;
-  if (input.subCategory !== undefined) {
-    setFields.subCategory = input.subCategory || undefined;
-  }
   if (input.entityType !== undefined) setFields.entityType = input.entityType;
-  if (input.tagline !== undefined)
-    setFields.tagline = input.tagline || undefined;
-  if (input.description !== undefined) {
-    setFields.description = input.description || undefined;
+
+  for (const field of OPTIONAL_CLEARED_STRING_FIELDS) {
+    const value = input[field];
+    if (value === undefined) continue;
+    if (value === "") {
+      unsetFields[field] = 1;
+    } else {
+      setFields[field] = value;
+    }
   }
-  if (input.websiteUrl !== undefined) {
-    setFields.websiteUrl = input.websiteUrl || undefined;
-  }
-  if (input.specialities !== undefined)
+
+  if (input.specialities !== undefined) {
     setFields.specialities = input.specialities;
+  }
   if (input.keywords !== undefined) setFields.keywords = input.keywords;
   if (input.hideOwnerInfo !== undefined) {
     setFields.hideOwnerInfo = input.hideOwnerInfo;
@@ -369,20 +382,59 @@ export async function updateBusiness(params: {
   if (input.addresses !== undefined) {
     setFields.addresses = input.addresses.map((addr) => ({
       ...addr,
+      addressLine2: addr.addressLine2 || undefined,
+      landline: addr.landline || undefined,
       googleMapsUrl: addr.googleMapsUrl || undefined,
     }));
   }
   if (input.customFields !== undefined) {
     setFields.customFields = validateTenantCustomFields(
-      tenant.dataSchemas.businessFields,
+      businessFieldSpecs,
       input.customFields,
     );
   }
 
+  const ops: BusinessUpdateOps = {};
+  if (Object.keys(setFields).length > 0) ops.$set = setFields;
+  if (Object.keys(unsetFields).length > 0) ops.$unset = unsetFields;
+  return ops;
+}
+
+export async function updateBusiness(params: {
+  tenant: ICommunity;
+  businessId: string;
+  actorUid: string;
+  actorRole: IUser["role"];
+  input: UpdateBusinessInput;
+}): Promise<PublicBusinessDto> {
+  const { tenant, businessId, actorUid, actorRole, input } = params;
+
+  const existingDoc = await BusinessModel.findOne(
+    scopeByTenant(tenant.communityId, { businessId }),
+  )
+    .lean<IBusiness>()
+    .exec();
+
+  const existing = assertCanManageBusiness(
+    existingDoc,
+    actorUid,
+    actorRole,
+    "edit",
+  );
+
+  const updateOps = buildBusinessUpdateOps(
+    input,
+    tenant.dataSchemas.businessFields,
+  );
+
+  if (!updateOps.$set && !updateOps.$unset) {
+    return sanitizeBusinessForViewer(existing, { uid: actorUid, role: actorRole });
+  }
+
   const updated = await BusinessModel.findOneAndUpdate(
     scopeByTenant(tenant.communityId, { businessId }),
-    { $set: setFields },
-    { new: true },
+    updateOps,
+    { returnDocument: "after" },
   )
     .lean<IBusiness>()
     .exec();
@@ -392,4 +444,43 @@ export async function updateBusiness(params: {
   }
 
   return sanitizeBusinessForViewer(updated, { uid: actorUid, role: actorRole });
+}
+
+export async function deleteBusiness(params: {
+  tenant: ICommunity;
+  businessId: string;
+  actorUid: string;
+  actorRole: IUser["role"];
+}): Promise<{ deleted: true; remainingCount: number }> {
+  const { tenant, businessId, actorUid, actorRole } = params;
+
+  const existingDoc = await BusinessModel.findOne(
+    scopeByTenant(tenant.communityId, { businessId }),
+  )
+    .lean<IBusiness>()
+    .exec();
+
+  const existing = assertCanManageBusiness(
+    existingDoc,
+    actorUid,
+    actorRole,
+    "delete",
+  );
+
+  await BusinessModel.deleteOne(
+    scopeByTenant(tenant.communityId, { businessId }),
+  ).exec();
+
+  const remainingCount = await BusinessModel.countDocuments(
+    scopeByTenant(tenant.communityId, { ownerUid: existing.ownerUid }),
+  ).exec();
+
+  if (remainingCount === 0) {
+    await UserModel.updateOne(
+      scopeByTenant(tenant.communityId, { uid: existing.ownerUid }),
+      { $set: { isBusinessSubmitted: false } },
+    ).exec();
+  }
+
+  return { deleted: true, remainingCount };
 }

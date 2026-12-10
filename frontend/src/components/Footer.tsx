@@ -1,182 +1,169 @@
 import { useId } from "react";
 import { Link } from "react-router";
-import { ArrowRight, ArrowUp, Layers, ShieldCheck } from "lucide-react";
-import { useAuthStore } from "../stores/useAuthStore";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  ArrowUp,
+  Building2,
+  MapPin,
+  ScanLine,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
+import { BRAND } from "../brand";
 import { useTenantStore } from "../stores/useTenantStore";
 import { CommunityLogo } from "./CommunityLogo";
 
-interface FooterLink {
-  to: string;
-  label: string;
-}
+const PLATFORM = [
+  { to: "/businesses", label: "Business directory" },
+  { to: "/businesses/new", label: "List a business" },
+  { to: "/dashboard", label: "Member dashboard" },
+  { to: "/profile", label: "My profile" },
+];
 
-/**
- * Multi-column community footer displaying branding, contextual navigation links,
- * featured category shortcuts, and a reduced-motion-safe scroll-to-top action.
- */
+const ROADMAP = [
+  { icon: Sparkles, label: "AI-powered search" },
+  { icon: ScanLine, label: "Visiting-card scanner" },
+  { icon: ShoppingBag, label: "Group buying" },
+];
+
 export function Footer() {
-  const exploreHeadingId = useId();
+  const platformHeadingId = useId();
   const categoriesHeadingId = useId();
 
   const tenant = useTenantStore((s) => s.tenant);
-  const user = useAuthStore((s) => s.user);
-  const initializing = useAuthStore((s) => s.initializing);
-
-  const name = tenant?.branding.name ?? "Socialic";
-  const tagline =
-    tenant?.branding.tagline ??
-    "Trusted B2B networking, verified listings, and community commerce.";
-  const deps = tenant?.dependencies;
-  const featuredCategories = tenant?.feedConfig?.featuredCategories ?? [];
-
-  const exploreLinks: FooterLink[] = [
-    { to: "/", label: "Home" },
-    { to: "/businesses", label: "Directory" },
-  ];
-
-  if (user) {
-    exploreLinks.push(
-      { to: "/dashboard", label: "Dashboard" },
-      { to: "/businesses/new", label: "List a business" },
-      { to: "/profile", label: "My profile" },
-    );
-  } else if (!initializing) {
-    exploreLinks.push({ to: "/sign-in", label: "Sign in" });
-  }
-
-  function handleBackToTop() {
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    window.scrollTo({
-      top: 0,
-      behavior: prefersReduced ? "auto" : "smooth",
-    });
-  }
-
+  const name = BRAND.name;
+  const tagline = BRAND.tagline;
+  const featured = tenant?.feedConfig?.featuredCategories ?? [];
   const year = new Date().getFullYear();
 
+  const toTop = () => {
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  };
+
   return (
-    <footer className="border-t border-line bg-surface">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_0.9fr_1.2fr]">
+    <footer className="relative mt-16 overflow-hidden border-t border-line bg-surface">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-hero-glow opacity-60"
+      />
+
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.5 }}
+          className="-mt-px grid gap-6 rounded-b-card bg-brand-gradient px-6 py-8 text-on-primary sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-10"
+        >
           <div className="min-w-0">
-            <Link
-              to="/"
-              className="inline-flex min-h-9 items-center gap-3 rounded-lg pr-2 transition hover:opacity-85"
-            >
-              <CommunityLogo size={34} />
-              <span className="font-heading text-lg font-bold text-ink">
+            <h2 className="text-2xl sm:text-3xl">
+              Grow with people who already trust you.
+            </h2>
+            <p className="mt-2 opacity-90">
+              Put your business in front of every member of the network.
+            </p>
+          </div>
+          <Link
+            to="/businesses/new"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-btn bg-surface px-6 font-semibold text-link shadow-card transition hover:-translate-y-0.5"
+          >
+            List your business <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </motion.div>
+
+        <div className="grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div>
+            <Link to="/" className="flex items-center gap-3">
+              <CommunityLogo size={40} />
+              <span className="font-heading text-xl font-bold text-ink">
                 {name}
               </span>
             </Link>
-
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-muted">
-              {tagline}
-            </p>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-alt/70 px-3 py-1 text-xs font-medium text-ink-muted">
-                <ShieldCheck
-                  aria-hidden="true"
-                  className="size-3.5 text-success"
-                />
-                WhatsApp-verified network
-              </span>
-
-              {deps?.hasChapters && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-alt/70 px-3 py-1 text-xs font-medium text-ink-muted">
-                  <Layers aria-hidden="true" className="size-3.5 text-link" />
-                  Grouped by {deps.chapterLabel ?? "Chapter"}
-                </span>
-              )}
-            </div>
+            <p className="mt-4 max-w-xs text-ink-muted">{tagline}</p>
           </div>
 
-          <nav aria-labelledby={exploreHeadingId} className="min-w-0">
-            <h2
-              id={exploreHeadingId}
-              className="font-heading text-xs font-bold uppercase tracking-[0.12em] text-ink-muted"
+          <nav aria-labelledby={platformHeadingId}>
+            <h3
+              id={platformHeadingId}
+              className="text-xs font-bold tracking-[0.16em] text-ink-muted uppercase"
             >
-              Explore
-            </h2>
-            <ul className="mt-3.5 space-y-1.5 text-sm">
-              {exploreLinks.map((link) => (
-                <li key={link.to}>
+              Platform
+            </h3>
+            <ul className="mt-4 space-y-2.5">
+              {PLATFORM.map((l) => (
+                <li key={l.to}>
                   <Link
-                    to={link.to}
-                    className="-mx-1 inline-flex min-h-7 items-center rounded-md px-1 font-medium text-ink-muted transition-colors hover:text-link"
+                    to={l.to}
+                    className="group inline-flex items-center gap-1.5 text-ink transition hover:text-link"
                   >
-                    {link.label}
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-3.5 -translate-x-1 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100"
+                    />
+                    <span className="-ml-5 transition-all group-hover:ml-0">
+                      {l.label}
+                    </span>
                   </Link>
                 </li>
               ))}
             </ul>
           </nav>
 
-          <div className="min-w-0">
-            {featuredCategories.length > 0 ? (
-              <nav aria-labelledby={categoriesHeadingId}>
-                <h2
-                  id={categoriesHeadingId}
-                  className="font-heading text-xs font-bold uppercase tracking-[0.12em] text-ink-muted"
-                >
-                  Popular categories
-                </h2>
-                <ul className="mt-3.5 flex flex-wrap gap-2">
-                  {featuredCategories.map((category) => (
-                    <li key={category}>
-                      <Link
-                        to={`/businesses?category=${encodeURIComponent(category)}`}
-                        className="inline-flex min-h-8 items-center rounded-full border border-line bg-page px-3 py-1 text-xs font-semibold text-ink transition hover:border-primary/50 hover:bg-primary-soft hover:text-link"
-                      >
-                        {category}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ) : (
-              <div className="rounded-field border border-line bg-page p-4">
-                <h2 className="font-heading text-sm font-bold text-ink">
-                  Grow within {name}
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                  Discover verified member businesses or list your own in
-                  minutes.
-                </p>
-                <Link
-                  to={user ? "/businesses/new" : "/businesses"}
-                  className="mt-3 inline-flex min-h-7 items-center gap-1.5 rounded-md text-xs font-semibold text-link transition hover:underline"
-                >
-                  {user ? "List a business" : "Directory"}
-                  <ArrowRight aria-hidden="true" className="size-3.5" />
-                </Link>
-              </div>
-            )}
+          <div>
+            <h3 className="text-xs font-bold tracking-[0.16em] text-ink-muted uppercase">
+              Coming next
+            </h3>
+            <ul className="mt-4 space-y-2.5">
+              {ROADMAP.map((r) => (
+                <li key={r.label} className="flex items-center gap-2 text-ink">
+                  <r.icon aria-hidden="true" className="size-4 text-link" />{" "}
+                  {r.label}
+                </li>
+              ))}
+            </ul>
           </div>
+
+          <nav aria-labelledby={categoriesHeadingId}>
+            <h3
+              id={categoriesHeadingId}
+              className="text-xs font-bold tracking-[0.16em] text-ink-muted uppercase"
+            >
+              Popular categories
+            </h3>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {featured.map((c) => (
+                <li key={c}>
+                  <Link
+                    to={`/businesses?category=${encodeURIComponent(c)}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-primary hover:text-link"
+                  >
+                    <Building2 aria-hidden="true" className="size-3" /> {c}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line/80 pt-6 text-xs text-ink-muted">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>
-              &copy; {year} {name}.
+        <div className="flex flex-col gap-4 border-t border-line py-6 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>© {year} Socialic. All rights reserved.</span>
+            <span className="inline-flex items-center gap-1">
+              <MapPin aria-hidden="true" className="size-3.5" /> Made in India
             </span>
-            {name !== "Socialic" ? (
-              <span>Powered by Socialic</span>
-            ) : (
-              <span>Trusted B2B Community Platform</span>
-            )}
-          </div>
-
-          <button
+          </p>
+          <motion.button
             type="button"
-            onClick={handleBackToTop}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1 font-semibold text-ink-muted transition hover:border-primary/40 hover:bg-surface-alt hover:text-ink"
+            onClick={toTop}
+            whileHover={{ y: -2 }}
+            className="inline-flex items-center gap-1.5 self-start rounded-full border border-line bg-page px-3 py-1.5 font-semibold text-ink"
           >
-            <ArrowUp aria-hidden="true" className="size-3.5" />
-            Back to top
-          </button>
+            <ArrowUp aria-hidden="true" className="size-3.5" /> Back to top
+          </motion.button>
         </div>
       </div>
     </footer>

@@ -1,153 +1,330 @@
 import type { ReactNode } from "react";
-import { ScanLine, Search, Users } from "lucide-react";
+import { motion, type Variants } from "framer-motion";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Building2,
+  Handshake,
+  MapPin,
+  ScanLine,
+  Search,
+  ShoppingBag,
+  Users,
+} from "lucide-react";
+import { BRAND } from "../brand";
 import { ButtonLink } from "../components/ui/Button";
-import { Badge } from "../components/ui/Badge";
-import { buttonStyles } from "../components/ui/buttonStyles";
-import { Card } from "../components/ui/Card";
-import { useAuthStore } from "../stores/useAuthStore";
 import { useTenantStore } from "../stores/useTenantStore";
+
+const rise: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  show: (i: number = 0) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] },
+  }),
+};
 
 function Feature({
   icon,
   title,
   children,
+  i,
+  soon,
 }: {
   icon: ReactNode;
   title: string;
   children: ReactNode;
+  i: number;
+  soon?: boolean;
 }) {
   return (
-    <Card className="flex flex-col gap-3 p-6">
-      <span className="inline-flex size-11 items-center justify-center rounded-full bg-primary-soft text-link">
+    <motion.article
+      variants={rise}
+      custom={i}
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, margin: "-80px" }}
+      whileHover={{ y: -6 }}
+      className="group relative overflow-hidden rounded-card border border-line bg-surface p-6 shadow-card"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute -top-16 -right-16 size-40 rounded-full bg-primary-soft opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
+      />
+      <span className="relative inline-flex size-12 items-center justify-center rounded-2xl bg-brand-gradient text-on-primary shadow-card">
         {icon}
       </span>
-      <h3 className="text-xl text-ink">{title}</h3>
-      <p className="text-ink-muted">{children}</p>
-      <div className="mt-auto pt-1">
-        <Badge>Coming soon</Badge>
-      </div>
-    </Card>
+      <h3 className="relative mt-5 text-xl text-ink">{title}</h3>
+      <p className="relative mt-2 text-ink-muted">{children}</p>
+      {soon && (
+        <span className="relative mt-4 inline-block rounded-full bg-surface-alt px-2.5 py-1 text-xs font-semibold text-ink-muted">
+          Coming soon
+        </span>
+      )}
+    </motion.article>
   );
 }
 
+const RESULTS = [
+  {
+    name: "Narmada Timber & Crates",
+    meta: "Packaging & Wood · Surat",
+    verified: true,
+  },
+  {
+    name: "Shah Crafts & Interiors",
+    meta: "Interiors · Bhopal",
+    verified: true,
+  },
+  {
+    name: "Mehta Hardware Mart",
+    meta: "Hardware · Pune",
+    verified: false,
+  },
+];
+
 export function LandingPage() {
   const tenant = useTenantStore((s) => s.tenant);
-  const user = useAuthStore((s) => s.user);
-  const name = tenant?.branding.name ?? "Socialic";
+  const name = BRAND.name;
   const deps = tenant?.dependencies;
+  const featured = tenant?.feedConfig?.featuredCategories ?? [];
 
   return (
     <>
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
-        <div>
-          <h1 className="text-4xl leading-[1.1] text-ink sm:text-5xl">
-            Do business with people{" "}
-            <span className="text-brand">your community already trusts.</span>
-          </h1>
-          {tenant?.branding.tagline && (
-            <p className="mt-5 max-w-xl text-lg font-semibold text-ink">
-              {tenant.branding.tagline}
-            </p>
-          )}
-          <p className="mt-3 max-w-xl text-lg text-ink-muted">
-            Search the directory in plain language, keep the visiting cards you
-            collect, and pool small orders into bulk buys.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            {user ? (
-              <ButtonLink to="/dashboard" size="lg">
-                Open your dashboard
-              </ButtonLink>
-            ) : (
-              <ButtonLink to="/sign-in" size="lg">
-                Sign in with your phone
-              </ButtonLink>
-            )}
-            <a
-              href="#features"
-              className={buttonStyles({ variant: "outline", size: "lg" })}
+      <section className="relative overflow-hidden">
+        <div aria-hidden="true" className="absolute inset-0 bg-hero-glow" />
+        <div aria-hidden="true" className="absolute inset-0 bg-grid-faint" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-16 pb-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:pt-24">
+          <div>
+            <motion.h1
+              variants={rise}
+              custom={1}
+              initial="hidden"
+              animate="show"
+              className="text-4xl leading-[1.05] text-ink sm:text-6xl"
             >
-              See what you can do
-            </a>
+              Do business with people{" "}
+              <span className="text-gradient-brand">
+                your community already trusts.
+              </span>
+            </motion.h1>
+            <motion.p
+              variants={rise}
+              custom={2}
+              initial="hidden"
+              animate="show"
+              className="mt-6 max-w-xl text-lg text-ink-muted"
+            >
+              Find verified member businesses, keep the visiting cards you
+              collect, and pool small orders into bulk buys — all in one place.
+            </motion.p>
+            <motion.div
+              variants={rise}
+              custom={3}
+              initial="hidden"
+              animate="show"
+              className="mt-9 flex flex-wrap gap-3"
+            >
+              <ButtonLink to="/businesses" size="lg" className="shadow-card">
+                <Search aria-hidden="true" className="size-4" /> Explore the
+                directory
+              </ButtonLink>
+              <ButtonLink to="/dashboard" variant="outline" size="lg">
+                Open dashboard <ArrowRight aria-hidden="true" className="size-4" />
+              </ButtonLink>
+            </motion.div>
           </div>
-          <p className="mt-4 text-sm text-ink-muted">
-            We send a one-time code to your WhatsApp number. No password.
-          </p>
-        </div>
 
-        <Card className="p-5" aria-label="Example search">
-          <p className="text-sm font-semibold text-ink-muted">Example search</p>
-          <div className="mt-2 flex items-center gap-2 rounded-field border border-line bg-page px-3.5 py-3 text-ink">
-            <Search aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
-            <span>teak wood supplier in Pune</span>
-          </div>
-          <p className="mt-5 text-sm font-semibold text-ink">
-            Verified businesses that match
-          </p>
-          <ul aria-hidden="true" className="mt-3 space-y-3">
-            {[72, 58, 64].map((width) => (
-              <li
-                key={width}
-                className="flex items-center gap-3 rounded-field border border-line/70 p-3"
-              >
-                <span className="size-9 shrink-0 rounded-full bg-surface-alt" />
-                <span className="flex-1 space-y-2">
-                  <span
-                    className="block h-2.5 rounded-full bg-surface-alt"
-                    style={{ width: `${width}%` }}
-                  />
-                  <span className="block h-2 w-2/5 rounded-full bg-surface-alt" />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, rotate: 1.5 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="relative"
+          >
+            <div
+              className="rounded-[calc(var(--r-card)+8px)] border border-line bg-surface/90 p-5 shadow-card backdrop-blur"
+              aria-label="Example search"
+            >
+              <div className="flex items-center gap-2 rounded-field border border-line bg-page px-3.5 py-3 text-ink">
+                <Search
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-link"
+                />
+                <span className="flex-1 truncate">
+                  teak wood supplier in Surat
                 </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+                <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-link">
+                  AI
+                </span>
+              </div>
+              <p className="mt-5 text-xs font-bold tracking-[0.14em] text-ink-muted uppercase">
+                Matching members
+              </p>
+              <ul className="mt-3 space-y-2.5">
+                {RESULTS.map((r, i) => (
+                  <motion.li
+                    key={r.name}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.5 + i * 0.12 }}
+                    className="flex items-center gap-3 rounded-field border border-line/80 bg-surface p-3"
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-link">
+                      <Building2 aria-hidden="true" className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink">
+                        {r.name}
+                      </span>
+                      <span className="flex items-center gap-1 text-xs text-ink-muted">
+                        <MapPin aria-hidden="true" className="size-3" /> {r.meta}
+                      </span>
+                    </span>
+                    {r.verified && (
+                      <BadgeCheck
+                        aria-label="Verified"
+                        className="size-5 shrink-0 text-success"
+                      />
+                    )}
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
+          </motion.div>
+        </div>
       </section>
+
+      {featured.length > 0 && (
+        <section
+          aria-label="Popular categories"
+          className="border-y border-line bg-surface/70 py-5"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 sm:px-6">
+            <span className="text-sm font-semibold text-ink-muted">
+              Popular right now:
+            </span>
+            {featured.map((c, i) => (
+              <motion.span
+                key={c}
+                initial={{ opacity: 0, y: 8 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.06 }}
+              >
+                <ButtonLink
+                  to={`/businesses?category=${encodeURIComponent(c)}`}
+                  variant="ghost"
+                  size="sm"
+                  className="border border-line bg-page"
+                >
+                  {c}
+                </ButtonLink>
+              </motion.span>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section
         id="features"
-        className="scroll-mt-24 rounded-t-[2rem] bg-surface py-16"
+        className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20 sm:px-6"
       >
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="max-w-2xl text-3xl text-ink sm:text-4xl">
-            What you can do in {name}
+        <motion.div
+          variants={rise}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true }}
+          className="max-w-2xl"
+        >
+          <p className="text-sm font-bold tracking-[0.16em] text-link uppercase">
+            Why {name}
+          </p>
+          <h2 className="mt-3 text-3xl text-ink sm:text-4xl">
+            Everything your business network needs
           </h2>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            <Feature icon={<Search aria-hidden="true" />} title="Describe what you need">
-              Ask the way you would ask a friend, like “who can supply wooden
-              boxes in Surat”. Answers come only from businesses listed here.
+          <p className="mt-3 text-lg text-ink-muted">
+            Built for communities where trust matters more than ads.
+          </p>
+        </motion.div>
+        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <Feature
+            i={0}
+            icon={<Building2 aria-hidden="true" />}
+            title="Verified directory"
+          >
+            Every listing belongs to a real member, grouped by category and
+            city.
+          </Feature>
+          <Feature
+            i={1}
+            icon={<Search aria-hidden="true" />}
+            title="Ask in plain words"
+            soon
+          >
+            Ask “who supplies wooden boxes in Surat” — answers come only from
+            listings here.
+          </Feature>
+          {(deps?.bizscanEnabled ?? true) && (
+            <Feature
+              i={2}
+              icon={<ScanLine aria-hidden="true" />}
+              title="Scan visiting cards"
+              soon
+            >
+              Turn the cards you collect into private, searchable contacts.
             </Feature>
-            {(deps?.bizscanEnabled ?? true) && (
-              <Feature icon={<ScanLine aria-hidden="true" />} title="Keep every visiting card">
-                Scan the cards you collect, even from businesses outside the
-                community. They stay private to you.
-              </Feature>
-            )}
-            <Feature icon={<Users aria-hidden="true" />} title="Buy together">
-              Need one piece when the supplier sells a hundred? Pool orders with
-              other members, then get a split list for pickup.
-            </Feature>
-          </div>
+          )}
+          <Feature
+            i={3}
+            icon={<ShoppingBag aria-hidden="true" />}
+            title="Buy together"
+            soon
+          >
+            Pool small orders with other members to unlock bulk prices.
+          </Feature>
         </div>
       </section>
 
-      <section className="bg-surface-alt py-14">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 sm:px-6">
-          <div>
-            <h2 className="text-2xl text-ink sm:text-3xl">
-              Ready to join {name}?
-            </h2>
-            {deps?.hasChapters && (
-              <p className="mt-1 text-ink-muted">
-                Members are grouped by {deps.chapterLabel ?? "chapter"}, so you
-                find people near you first.
-              </p>
-            )}
-          </div>
-          <ButtonLink to={user ? "/dashboard" : "/sign-in"} size="lg">
-            {user ? "Open your dashboard" : "Sign in"}
-          </ButtonLink>
-        </div>
+      <section className="mx-auto max-w-6xl px-4 sm:px-6">
+        <motion.div
+          variants={rise}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true }}
+          className="grid gap-8 rounded-card border border-line bg-surface p-8 shadow-card md:grid-cols-3 md:p-12"
+        >
+          {[
+            {
+              icon: Users,
+              step: "01",
+              title: "Join your community",
+              text: "Sign in with your WhatsApp number — no password to remember.",
+            },
+            {
+              icon: Building2,
+              step: "02",
+              title: "List your business",
+              text: "Add what you sell, where you are and how to reach you.",
+            },
+            {
+              icon: Handshake,
+              step: "03",
+              title: "Trade with trust",
+              text: "Get found by members who are already part of your network.",
+            },
+          ].map((s) => (
+            <div key={s.step}>
+              <div className="flex items-center gap-3">
+                <span className="font-heading text-3xl font-bold text-gradient-brand">
+                  {s.step}
+                </span>
+                <s.icon aria-hidden="true" className="size-5 text-link" />
+              </div>
+              <h3 className="mt-3 text-lg text-ink">{s.title}</h3>
+              <p className="mt-1 text-ink-muted">{s.text}</p>
+            </div>
+          ))}
+        </motion.div>
       </section>
     </>
   );

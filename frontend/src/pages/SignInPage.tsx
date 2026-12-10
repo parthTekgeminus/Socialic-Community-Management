@@ -1,161 +1,253 @@
-import { useState, type FormEvent } from "react";
-import { Navigate, useLocation } from "react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Navigate, useLocation, useSearchParams } from "react-router";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowLeft,
+  ArrowRight,
+  KeyRound,
+  MessageCircle,
+  ShieldCheck,
+} from "lucide-react";
+import { BRAND } from "../brand";
 import { CommunityLogo } from "../components/CommunityLogo";
-import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
-import { Card } from "../components/ui/Card";
 import { Spinner } from "../components/ui/Spinner";
 import { TextField } from "../components/ui/TextField";
 import { useAuthStore } from "../stores/useAuthStore";
-import { useTenantStore } from "../stores/useTenantStore";
 
 export function SignInPage() {
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const from = (location.state as { from?: string } | null)?.from;
+  const redirectParam = searchParams.get("redirect");
+  const target =
+    from?.startsWith("/") && !from.startsWith("//")
+      ? from
+      : redirectParam?.startsWith("/") && !redirectParam.startsWith("//")
+        ? redirectParam
+        : "/dashboard";
 
-  const tenant = useTenantStore((s) => s.tenant);
-  const user = useAuthStore((s) => s.user);
-  const challenge = useAuthStore((s) => s.challenge);
-  const initializing = useAuthStore((s) => s.initializing);
-  const submitting = useAuthStore((s) => s.submitting);
-  const error = useAuthStore((s) => s.error);
-  const requestOtp = useAuthStore((s) => s.requestOtp);
-  const verifyOtp = useAuthStore((s) => s.verifyOtp);
-  const resetChallenge = useAuthStore((s) => s.resetChallenge);
-  const clearError = useAuthStore((s) => s.clearError);
+  const {
+    user,
+    challenge,
+    initializing,
+    submitting,
+    error,
+    requestOtp,
+    verifyOtp,
+    resetChallenge,
+    clearError,
+  } = useAuthStore();
 
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
+  const [wait, setWait] = useState(0);
+  const otpRef = useRef<HTMLInputElement>(null);
 
-  const name = tenant?.branding.name ?? "Socialic";
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
-  if (user) return <Navigate to={from ?? "/dashboard"} replace />;
+  if (user) {
+    return <Navigate to={target} replace />;
+  }
 
-  const onRequest = (event: FormEvent) => {
-    event.preventDefault();
-    void requestOtp(phone);
+  const onPhone = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await requestOtp(phone)) {
+      setOtp("");
+      setWait(30);
+      setTimeout(() => otpRef.current?.focus(), 50);
+    }
   };
 
-  const onVerify = (event: FormEvent) => {
-    event.preventDefault();
-    void verifyOtp(otp);
+  const onCode = async (e: FormEvent) => {
+    e.preventDefault();
+    await verifyOtp(otp);
   };
 
-  const changePhone = () => {
-    setOtp("");
-    resetChallenge();
-  };
-
-  const resend = () => {
-    if (!challenge) return;
-    setOtp("");
-    void requestOtp(challenge.phone);
+  const resend = async () => {
+    if (wait > 0 || !challenge) return;
+    if (await requestOtp(challenge.phone)) setWait(30);
   };
 
   return (
-    <div className="grid min-h-[calc(100dvh-8rem)] lg:grid-cols-2">
-      <aside className="hidden flex-col justify-between bg-ink p-12 text-page lg:flex">
+    <div className="relative grid min-h-[calc(100dvh-8rem)] overflow-hidden lg:grid-cols-2">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-brand-gradient p-12 text-on-primary lg:flex">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-grid-faint opacity-40"
+        />
         <CommunityLogo size={44} />
-        <div>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="relative"
+        >
           <h1 className="max-w-md text-4xl leading-tight">
-            Welcome to {name}
+            Welcome to {BRAND.name}
           </h1>
-          <p className="mt-4 max-w-md text-lg opacity-85">
-            {tenant?.branding.tagline ??
-              "Your community's directory, contacts and group buys in one place."}
-          </p>
-        </div>
-        <p className="text-sm opacity-70">
-          Your number is only used to sign you in.
+          <p className="mt-4 max-w-md text-lg opacity-90">{BRAND.tagline}</p>
+        </motion.div>
+        <p className="relative flex items-center gap-2 text-sm opacity-85">
+          <ShieldCheck aria-hidden="true" className="size-4" /> Your number is
+          only used to sign you in.
         </p>
       </aside>
 
       <section className="flex items-center justify-center px-4 py-12 sm:px-6">
-        <Card className="w-full max-w-md p-6 sm:p-8">
-          <h2 id="sign-in-heading" className="text-2xl text-ink">
-            {challenge ? "Enter your code" : "Sign in"}
-          </h2>
-
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.45 }}
+          className="w-full max-w-md rounded-card border border-line bg-surface p-8 shadow-card"
+        >
           {initializing ? (
-            <p className="mt-6 flex items-center gap-2 text-ink-muted">
+            <p className="flex items-center gap-2 py-8 text-ink-muted">
               <Spinner label="Checking your session" />
               Checking your session…
             </p>
           ) : (
-            <div className="mt-5 space-y-4">
-              {error && <Alert tone="error">{error}</Alert>}
-
+            <AnimatePresence mode="wait">
               {!challenge ? (
-                <form
-                  onSubmit={onRequest}
-                  aria-labelledby="sign-in-heading"
-                  className="space-y-4"
+                <motion.form
+                  key="phone"
+                  onSubmit={(e) => void onPhone(e)}
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 16 }}
                 >
-                  <TextField
-                    label="Mobile number"
-                    hint="10 digits, or with country code like +919800000001."
-                    name="phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    enterKeyHint="next"
-                    placeholder="98000 00001"
-                    required
-                    value={phone}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
-                      clearError();
-                    }}
-                  />
-                  <Button type="submit" fullWidth size="lg" loading={submitting}>
-                    {submitting ? "Sending code" : "Send code"}
-                  </Button>
-                </form>
-              ) : (
-                <form
-                  onSubmit={onVerify}
-                  aria-labelledby="sign-in-heading"
-                  className="space-y-4"
-                >
-                  <TextField
-                    label="6-digit code"
-                    hint={
-                      challenge.provider === "dev"
-                        ? `Sent to ${challenge.phone}. In development, find it in the backend terminal (AUTH:DEV_OTP).`
-                        : `Sent to ${challenge.phone} on WhatsApp.`
-                    }
-                    name="otp"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    enterKeyHint="done"
-                    pattern="\d{6}"
-                    maxLength={6}
-                    placeholder="123456"
-                    required
-                    autoFocus
-                    className="font-mono text-lg tracking-[0.35em]"
-                    value={otp}
-                    onChange={(e) => {
-                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-                      clearError();
-                    }}
-                  />
-                  <Button type="submit" fullWidth size="lg" loading={submitting}>
-                    {submitting ? "Verifying" : "Verify and sign in"}
-                  </Button>
-                  <div className="flex justify-between">
-                    <Button variant="ghost" size="sm" onClick={resend} disabled={submitting}>
-                      Resend code
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={changePhone} disabled={submitting}>
-                      Use a different number
+                  <span className="grid size-14 place-items-center rounded-2xl bg-success-soft text-success">
+                    <MessageCircle aria-hidden="true" className="size-7" />
+                  </span>
+                  <h2 className="mt-5 text-2xl text-ink">
+                    Sign in with WhatsApp
+                  </h2>
+                  <p className="mt-2 text-ink-muted">
+                    Enter your mobile number. We'll send a 6-digit code to your
+                    WhatsApp. New members get an account automatically.
+                  </p>
+                  <div className="mt-6">
+                    <TextField
+                      label="Mobile number"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      placeholder="98000 00001"
+                      required
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        clearError();
+                      }}
+                      hint="Indian numbers can skip +91."
+                      {...(error ? { error } : {})}
+                    />
+                  </div>
+                  <div className="mt-6">
+                    <Button
+                      type="submit"
+                      fullWidth
+                      size="lg"
+                      loading={submitting}
+                      disabled={submitting || phone.trim().length < 6}
+                    >
+                      {submitting ? (
+                        "Sending code…"
+                      ) : (
+                        <>
+                          Send code <ArrowRight aria-hidden="true" className="size-4" />
+                        </>
+                      )}
                     </Button>
                   </div>
-                </form>
+                </motion.form>
+              ) : (
+                <motion.form
+                  key="code"
+                  onSubmit={(e) => void onCode(e)}
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -16 }}
+                >
+                  <span className="grid size-14 place-items-center rounded-2xl bg-primary-soft text-link">
+                    <KeyRound aria-hidden="true" className="size-7" />
+                  </span>
+                  <h2 className="mt-5 text-2xl text-ink">Enter your code</h2>
+                  <p className="mt-2 text-ink-muted">
+                    {challenge.provider === "dev" ? (
+                      <>
+                        Generated a 6-digit code for{" "}
+                        <span className="font-semibold text-ink">
+                          {challenge.phone}
+                        </span>
+                        . In development, check the backend terminal (
+                        <code>AUTH:DEV_OTP</code>).
+                      </>
+                    ) : (
+                      <>
+                        We sent a 6-digit code on WhatsApp to{" "}
+                        <span className="font-semibold text-ink">
+                          {challenge.phone}
+                        </span>
+                        . It is valid for 5 minutes.
+                      </>
+                    )}
+                  </p>
+                  <div className="mt-6">
+                    <TextField
+                      ref={otpRef}
+                      label="6-digit code"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      required
+                      value={otp}
+                      className="text-center text-2xl tracking-[0.5em]"
+                      onChange={(e) => {
+                        setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+                        clearError();
+                      }}
+                      {...(error ? { error } : {})}
+                    />
+                  </div>
+                  <div className="mt-6 space-y-3">
+                    <Button
+                      type="submit"
+                      fullWidth
+                      size="lg"
+                      loading={submitting}
+                      disabled={submitting || otp.length !== 6}
+                    >
+                      {submitting ? "Checking…" : "Verify and sign in"}
+                    </Button>
+                    <div className="flex items-center justify-between text-sm">
+                      <button
+                        type="button"
+                        onClick={resetChallenge}
+                        className="flex items-center gap-1 font-semibold text-ink-muted hover:text-ink"
+                      >
+                        <ArrowLeft aria-hidden="true" className="size-4" />{" "}
+                        Change number
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void resend()}
+                        disabled={wait > 0 || submitting}
+                        className="font-semibold text-link disabled:text-ink-muted"
+                      >
+                        {wait > 0 ? `Resend in ${wait}s` : "Resend code"}
+                      </button>
+                    </div>
+                  </div>
+                </motion.form>
               )}
-            </div>
+            </AnimatePresence>
           )}
-        </Card>
+        </motion.div>
       </section>
     </div>
   );

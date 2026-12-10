@@ -1,142 +1,251 @@
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router";
-import { LogOut, UserRound, X } from "lucide-react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+} from "framer-motion";
+import {
+  Building2,
+  Home,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  UserRound,
+  X,
+} from "lucide-react";
+import { BRAND } from "../brand";
 import { CommunityLogo } from "../components/CommunityLogo";
 import { Footer } from "../components/Footer";
 import { ThemeMenu } from "../components/ThemeMenu";
-import { Button, ButtonLink } from "../components/ui/Button";
 import { useAuthStore } from "../stores/useAuthStore";
-import { useTenantStore } from "../stores/useTenantStore";
 
-interface NavItem {
-  to: string;
-  label: string;
-  end?: boolean;
-}
+const NAV = [
+  { to: "/", label: "Home", end: true, icon: Home },
+  { to: "/businesses", label: "Directory", end: true, icon: Building2 },
+  { to: "/dashboard", label: "Dashboard", end: true, icon: LayoutDashboard },
+  { to: "/profile", label: "Profile", end: true, icon: UserRound },
+] as const;
 
-function AnnouncementBar({ text }: { text: string }) {
-  const [dismissed, setDismissed] = useState(false);
-  if (dismissed) return null;
-
-  return (
-    <div className="bg-primary text-on-primary">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 text-sm sm:px-6">
-        <p className="text-balance">{text}</p>
-        <button
-          type="button"
-          onClick={() => setDismissed(true)}
-          aria-label="Dismiss announcement"
-          className="shrink-0 rounded-full p-1 hover:bg-on-primary/15"
-        >
-          <X aria-hidden="true" className="size-4" />
-        </button>
-      </div>
-    </div>
-  );
+function isActive(pathname: string, to: string): boolean {
+  return to === "/" ? pathname === "/" : pathname === to;
 }
 
 export function AppShell() {
-  const tenant = useTenantStore((s) => s.tenant);
   const user = useAuthStore((s) => s.user);
   const initializing = useAuthStore((s) => s.initializing);
-  const submitting = useAuthStore((s) => s.submitting);
   const logout = useAuthStore((s) => s.logout);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
-  const name = tenant?.branding.name ?? "Socialic";
-  const announcement = tenant?.feedConfig?.announcementText;
+  const [mobileMenu, setMobileMenu] = useState<{
+    open: boolean;
+    pathname: string;
+  }>({ open: false, pathname });
+  const [scrolled, setScrolled] = useState(false);
 
-  const nav: NavItem[] = [
-    { to: "/", label: "Home", end: true },
-    { to: "/businesses", label: "Directory" },
-  ];
-  if (user) {
-    nav.push({ to: "/dashboard", label: "Dashboard" });
-  }
+  const mobileOpen = mobileMenu.open && mobileMenu.pathname === pathname;
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 8));
+
+  const handleLogout = async () => {
+    setMobileMenu({ open: false, pathname });
+    await logout();
+    navigate("/");
+  };
+
+  const name = BRAND.name;
+  const initials =
+    `${user?.firstName[0] ?? ""}${user?.lastName[0] ?? ""}`.toUpperCase() ||
+    "M";
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      {announcement && <AnnouncementBar text={announcement} />}
-
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-          <NavLink to="/" className="flex items-center gap-3">
-            <CommunityLogo />
-            <span className="font-heading text-lg font-bold text-ink">
-              {name}
-            </span>
-          </NavLink>
-
-          <nav
-            aria-label="Main"
-            className="order-last -mx-1 flex w-full gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto"
-          >
-            {nav.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className="rounded-btn px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-ink-muted hover:bg-surface-alt hover:text-ink aria-[current=page]:bg-primary-soft aria-[current=page]:text-link"
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-dvh flex-col">
+        <header
+          className={`sticky top-0 z-30 border-b backdrop-blur-xl transition-all duration-300 ${
+            scrolled
+              ? "border-line bg-surface/85 shadow-card"
+              : "border-transparent bg-surface/60"
+          }`}
+        >
+          <div className="mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 md:grid-cols-[auto_1fr_auto]">
+            <NavLink to="/" className="group flex min-w-0 items-center gap-3">
+              <motion.span
+                whileHover={{ rotate: -6, scale: 1.05 }}
+                transition={{ type: "spring", stiffness: 300 }}
               >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            {user && (
-              <>
-                <span className="hidden text-sm text-ink-muted lg:inline">
-                  {user.phone}
+                <CommunityLogo />
+              </motion.span>
+              <span className="min-w-0">
+                <span className="block truncate font-heading text-lg leading-tight font-bold text-ink">
+                  {name}
                 </span>
-                <ButtonLink
-                  to="/businesses/new"
-                  variant="outline"
-                  size="sm"
-                  className="hidden sm:inline-flex"
+                <span className="hidden text-[11px] font-semibold tracking-[0.18em] text-ink-muted uppercase sm:block">
+                  Business Network
+                </span>
+              </span>
+            </NavLink>
+
+            <nav aria-label="Main" className="hidden justify-center md:flex">
+              <ul className="flex items-center gap-1 rounded-full border border-line bg-surface/70 p-1">
+                {NAV.map((item) => {
+                  const active = isActive(pathname, item.to);
+                  return (
+                    <li key={item.to} className="relative">
+                      {active && (
+                        <motion.span
+                          layoutId="nav-pill"
+                          className="absolute inset-0 rounded-full bg-primary-soft"
+                          transition={{
+                            type: "spring",
+                            stiffness: 380,
+                            damping: 30,
+                          }}
+                        />
+                      )}
+                      <NavLink
+                        to={item.to}
+                        end={item.end}
+                        className={`relative flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                          active ? "text-link" : "text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        <item.icon aria-hidden="true" className="size-4" />
+                        {item.label}
+                      </NavLink>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+
+            <div className="flex items-center gap-2">
+              <ThemeMenu />
+              {!user && !initializing && (
+                <NavLink
+                  to="/sign-in"
+                  className="hidden items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-card transition hover:opacity-90 sm:flex"
                 >
-                  List a business
-                </ButtonLink>
-              </>
-            )}
-
-            <ThemeMenu />
-
-            {user ? (
-              <>
+                  <LogIn aria-hidden="true" className="size-4" /> Sign in
+                </NavLink>
+              )}
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="hidden size-9 place-items-center rounded-full border border-line bg-surface text-ink-muted transition hover:text-ink sm:grid"
+                >
+                  <LogOut aria-hidden="true" className="size-4" />
+                </button>
+              )}
+              {user && (
                 <NavLink
                   to="/profile"
                   aria-label="My profile"
-                  title="My profile"
-                  className="grid size-9 place-items-center rounded-full border border-line bg-surface text-ink-muted transition hover:bg-surface-alt hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary-soft aria-[current=page]:text-link"
+                  title={`${user.firstName} ${user.lastName}`}
+                  className="hidden size-9 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-on-primary ring-2 ring-surface sm:grid"
                 >
-                  <UserRound aria-hidden="true" className="size-4" />
+                  {initials}
                 </NavLink>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void logout()}
-                  loading={submitting}
-                >
-                  <LogOut aria-hidden="true" className="size-4" />
-                  Sign out
-                </Button>
-              </>
-            ) : (
-              !initializing && (
-                <ButtonLink to="/sign-in" size="sm">
-                  Sign in
-                </ButtonLink>
-              )
-            )}
+              )}
+              <button
+                type="button"
+                className="grid size-9 place-items-center rounded-full border border-line bg-surface text-ink md:hidden"
+                aria-label={mobileOpen ? "Close menu" : "Open menu"}
+                aria-expanded={mobileOpen}
+                onClick={() =>
+                  setMobileMenu({ open: !mobileOpen, pathname })
+                }
+              >
+                {mobileOpen ? (
+                  <X aria-hidden="true" className="size-4" />
+                ) : (
+                  <Menu aria-hidden="true" className="size-4" />
+                )}
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
 
-      <main className="flex-1">
-        <Outlet />
-      </main>
+          <AnimatePresence>
+            {mobileOpen && (
+              <motion.nav
+                aria-label="Mobile"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="overflow-hidden border-t border-line bg-surface md:hidden"
+              >
+                <ul className="space-y-1 px-4 py-3">
+                  {[
+                    ...NAV,
+                    ...(user || initializing
+                      ? []
+                      : [
+                          {
+                            to: "/sign-in",
+                            label: "Sign in",
+                            end: true,
+                            icon: LogIn,
+                          } as const,
+                        ]),
+                  ].map((item, i) => (
+                    <motion.li
+                      key={item.to}
+                      initial={{ x: -12, opacity: 0 }}
+                      animate={{ x: 0, opacity: 1 }}
+                      transition={{ delay: i * 0.04 }}
+                    >
+                      <NavLink
+                        to={item.to}
+                        end={item.end}
+                        onClick={() => setMobileMenu({ open: false, pathname })}
+                        className={`flex items-center gap-3 rounded-field px-3 py-2.5 font-semibold ${
+                          isActive(pathname, item.to)
+                            ? "bg-primary-soft text-link"
+                            : "text-ink hover:bg-surface-alt"
+                        }`}
+                      >
+                        <item.icon aria-hidden="true" className="size-4" />
+                        {item.label}
+                      </NavLink>
+                    </motion.li>
+                  ))}
+                  {user && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => void handleLogout()}
+                        className="flex w-full items-center gap-3 rounded-field px-3 py-2.5 font-semibold text-ink hover:bg-surface-alt"
+                      >
+                        <LogOut aria-hidden="true" className="size-4" /> Sign out
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </motion.nav>
+            )}
+          </AnimatePresence>
+        </header>
 
-      <Footer />
-    </div>
+        <main className="flex-1">
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+          >
+            <Outlet />
+          </motion.div>
+        </main>
+
+        <Footer />
+      </div>
+    </MotionConfig>
   );
 }

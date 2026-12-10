@@ -110,7 +110,7 @@ export async function updateMemberProfile(params: {
         $set: setFields,
         ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
       },
-      { new: true },
+      { returnDocument: "after" },
     )
       .lean<IUser>()
       .exec();

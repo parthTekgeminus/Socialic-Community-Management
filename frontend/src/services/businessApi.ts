@@ -8,6 +8,8 @@ export interface BusinessAddressInput {
   state: string;
   country: string;
   pin: string;
+  landline?: string;
+  googleMapsUrl?: string;
 }
 
 export interface CreateBusinessInput {
@@ -31,6 +33,8 @@ export interface CreateBusinessInput {
   addresses: BusinessAddressInput[];
   customFields: Record<string, unknown>;
 }
+
+export type UpdateBusinessInput = Partial<CreateBusinessInput>;
 
 export type PublicationStatus = "pending_review" | "published";
 
@@ -61,6 +65,7 @@ export interface BusinessPhoneEntry {
 
 export interface BusinessDirectoryItem {
   businessId: string;
+  ownerUid: string;
   businessName: string;
   category: string;
   subCategory?: string;
@@ -82,6 +87,23 @@ export interface BusinessDirectoryItem {
   phones: BusinessPhoneEntry[];
   emails: string[];
   addresses: BusinessDirectoryAddress[];
+  customFields: Record<string, unknown>;
+}
+
+export async function getBusinessById(
+  businessId: string,
+  accessToken?: string | null,
+  signal?: AbortSignal,
+): Promise<BusinessDirectoryItem> {
+  const response = await requestJson<{ business: BusinessDirectoryItem }>(
+    `/api/businesses/${encodeURIComponent(businessId)}`,
+    {
+      method: "GET",
+      accessToken,
+      signal,
+    },
+  );
+  return response.business;
 }
 
 export async function createBusiness(
@@ -99,6 +121,39 @@ export async function createBusiness(
     },
   );
   return response.business;
+}
+
+export async function updateBusiness(
+  accessToken: string,
+  businessId: string,
+  input: UpdateBusinessInput,
+  signal?: AbortSignal,
+): Promise<BusinessDirectoryItem> {
+  const response = await requestJson<{ business: BusinessDirectoryItem }>(
+    `/api/businesses/${encodeURIComponent(businessId)}`,
+    {
+      method: "PATCH",
+      body: input,
+      accessToken,
+      signal,
+    },
+  );
+  return response.business;
+}
+
+export async function deleteBusiness(
+  accessToken: string,
+  businessId: string,
+  signal?: AbortSignal,
+): Promise<{ deleted: true; remainingCount: number }> {
+  return requestJson<{ deleted: true; remainingCount: number }>(
+    `/api/businesses/${encodeURIComponent(businessId)}`,
+    {
+      method: "DELETE",
+      accessToken,
+      signal,
+    },
+  );
 }
 
 export interface BusinessDirectoryQuery {

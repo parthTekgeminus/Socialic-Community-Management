@@ -7,6 +7,11 @@ export const THEME_PRESET_IDS = [
   "classic",
   "evergreen",
   "midnight",
+  "royal",
+  "ocean",
+  "sunset",
+  "graphite",
+  "aurora",
 ] as const;
 export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
 

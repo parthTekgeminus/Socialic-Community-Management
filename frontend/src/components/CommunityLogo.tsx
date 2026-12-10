@@ -1,17 +1,10 @@
+import { BRAND } from "../brand";
 import { useTenantStore } from "../stores/useTenantStore";
-
-function initialsOf(name: string): string {
-  const letters = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]);
-  return letters.join("").toUpperCase() || "S";
-}
+import { initialsOf } from "../utils/formatters";
 
 export function CommunityLogo({ size = 36 }: { size?: number }) {
   const branding = useTenantStore((s) => s.tenant?.branding);
-  const name = branding?.name ?? "Socialic";
+  const name = branding?.name ?? BRAND.name;
 
   if (branding?.logoUrl) {
     return (
@@ -30,7 +23,7 @@ export function CommunityLogo({ size = 36 }: { size?: number }) {
       style={{ width: size, height: size, fontSize: size * 0.4 }}
       className="inline-flex shrink-0 items-center justify-center rounded-full bg-primary font-heading font-bold text-on-primary"
     >
-      {initialsOf(name)}
+      {initialsOf(name, "S")}
     </span>
   );
 }

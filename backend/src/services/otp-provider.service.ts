@@ -58,7 +58,15 @@ export function buildMsg91WhatsAppPayload(params: {
 class DevConsoleOtpProvider implements OtpSender {
   async sendOtp(input: OtpDispatchInput): Promise<OtpDispatchResult> {
     console.log(
-      `[AUTH:DEV_OTP] community="${input.communityName}" phone=${input.phoneE164} otp=${input.otp} (valid ${input.ttlSeconds}s)`,
+      [
+        "",
+        "==================================================",
+        `[AUTH:DEV_OTP] Community : ${input.communityName}`,
+        `[AUTH:DEV_OTP] Phone     : ${input.phoneE164}`,
+        `[AUTH:DEV_OTP] OTP Code  : ${input.otp} (valid ${input.ttlSeconds}s)`,
+        "==================================================",
+        "",
+      ].join("\n"),
     );
     return { provider: "dev" };
   }

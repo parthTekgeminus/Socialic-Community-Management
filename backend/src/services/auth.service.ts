@@ -59,7 +59,21 @@ export function normalizePhoneE164(rawPhone: string): string {
   );
 }
 
-export function generateNumericOtp(): string {
+export function generateNumericOtp(
+  env: Pick<
+    typeof CONFIG,
+    "NODE_ENV" | "OTP_PROVIDER" | "DEV_OTP" | "TEST_OTP"
+  > = CONFIG,
+): string {
+  if (env.OTP_PROVIDER === "dev") {
+    if (env.NODE_ENV === "development" && env.DEV_OTP) {
+      return env.DEV_OTP;
+    }
+    if (env.NODE_ENV === "test" && env.TEST_OTP) {
+      return env.TEST_OTP;
+    }
+  }
+
   return String(crypto.randomInt(100_000, 1_000_000));
 }
 
@@ -320,7 +334,7 @@ export async function verifyOtpAndIssueSession(params: {
       attempts: { $lt: CONFIG.OTP_MAX_ATTEMPTS },
     },
     { $set: { used: true } },
-    { new: true },
+    { returnDocument: "after" },
   )
     .lean()
     .exec();
@@ -349,7 +363,7 @@ export async function verifyOtpAndIssueSession(params: {
         customFields: {},
       },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   )
     .lean<IUser>()
     .exec();
