@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   ExternalLink,
@@ -13,14 +14,13 @@ import { BusinessDetailDialog } from "../components/BusinessDetailDialog";
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { useBusinessesQuery } from "../hooks/useBusinessesQuery";
 import { ApiRequestError, getApiErrorMessage } from "../services/apiClient";
 import {
-  listBusinesses,
   type BusinessDirectoryItem,
 } from "../services/businessApi";
 import {
   fetchTenantTaxonomies,
-  type TenantCategory,
 } from "../services/taxonomiesApi";
 import { useAuthStore } from "../stores/useAuthStore";
 import { initialsOf, safeHttpUrl } from "../utils/formatters";
@@ -83,7 +83,9 @@ function DirectorySearchForm({
   const [cityInput, setCityInput] = useState(initialCity);
 
   const showClear =
-    hasAnyActiveFilter || qInput.trim().length > 0 || cityInput.trim().length > 0;
+    hasAnyActiveFilter ||
+    qInput.trim().length > 0 ||
+    cityInput.trim().length > 0;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -166,75 +168,44 @@ export function BusinessDirectoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [resetVersion, setResetVersion] = useState(0);
-  const [retry, setRetry] = useState(0);
   const [selectedBusiness, setSelectedBusiness] =
     useState<BusinessDirectoryItem | null>(null);
-
-  const [categories, setCategories] = useState<TenantCategory[]>([]);
-  const [items, setItems] = useState<BusinessDirectoryItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [completedKey, setCompletedKey] = useState<string | null>(null);
-  const [error, setError] = useState<{
-    message: string;
-    needsAuth: boolean;
-  } | null>(null);
-
   const appliedQ = searchParams.get("q")?.trim() ?? "";
   const appliedCategory = searchParams.get("category")?.trim() ?? "";
   const appliedCity = searchParams.get("city")?.trim() ?? "";
   const rawPage = Number.parseInt(searchParams.get("page") ?? "1", 10);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
 
-  const fetchKey = `${appliedQ}|${appliedCategory}|${appliedCity}|${page}|${accessToken ?? "anon"}|${retry}`;
-  const loading = completedKey !== fetchKey;
+  const taxonomiesQuery = useQuery({
+    queryKey: ["taxonomies"],
+    queryFn: ({ signal }) => fetchTenantTaxonomies(signal),
+    staleTime: 5 * 60_000,
+  });
+  const categories = taxonomiesQuery.data?.categories ?? [];
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetchTenantTaxonomies(controller.signal)
-      .then((res) => {
-        if (!controller.signal.aborted) setCategories(res.categories);
-      })
-      .catch(() => {
-        // Taxonomies are optional; unfiltered results still render cleanly.
-      });
-    return () => controller.abort();
-  }, []);
+  const businessesQuery = useBusinessesQuery({
+    q: appliedQ || undefined,
+    category: appliedCategory || undefined,
+    city: appliedCity || undefined,
+    page,
+    limit: PAGE_SIZE,
+    accessToken,
+  });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void listBusinesses({
-      q: appliedQ || undefined,
-      category: appliedCategory || undefined,
-      city: appliedCity || undefined,
-      page,
-      limit: PAGE_SIZE,
-      accessToken,
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        setItems(res.items);
-        setTotal(res.total);
-        setError(null);
-      })
-      .catch((loadError: unknown) => {
-        if (controller.signal.aborted) return;
-        const needsAuth =
-          loadError instanceof ApiRequestError && loadError.status === 401;
-        setError({
-          needsAuth,
-          message: getApiErrorMessage(
-            loadError,
-            "Could not load the business directory.",
-          ),
-        });
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setCompletedKey(fetchKey);
-      });
-
-    return () => controller.abort();
-  }, [accessToken, appliedCategory, appliedCity, appliedQ, fetchKey, page]);
+  const items = businessesQuery.data?.items ?? [];
+  const total = businessesQuery.data?.total ?? 0;
+  const loading = businessesQuery.isPending;
+  const error = businessesQuery.error
+    ? {
+        needsAuth:
+          businessesQuery.error instanceof ApiRequestError &&
+          businessesQuery.error.status === 401,
+        message: getApiErrorMessage(
+          businessesQuery.error,
+          "Could not load the business directory.",
+        ),
+      }
+    : null;
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const hasFilters = Boolean(appliedQ || appliedCategory || appliedCity);
@@ -250,12 +221,10 @@ export function BusinessDirectoryPage() {
     if (next.category) params.set("category", next.category);
     if (next.city) params.set("city", next.city);
     if (next.page && next.page > 1) params.set("page", String(next.page));
-    setError(null);
     setSearchParams(params);
   }
 
   function handleClearAll() {
-    setError(null);
     setResetVersion((v) => v + 1);
     setSearchParams({});
   }
@@ -384,10 +353,7 @@ export function BusinessDirectoryPage() {
               ) : (
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    setError(null);
-                    setRetry((value) => value + 1);
-                  }}
+                  onClick={() => void businessesQuery.refetch()}
                 >
                   Retry
                 </Button>
@@ -416,8 +382,9 @@ export function BusinessDirectoryPage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
               <p>
                 Showing{" "}
-                <span className="font-semibold text-ink">{items.length}</span> of{" "}
-                <span className="font-semibold text-ink">{total}</span> listing
+                <span className="font-semibold text-ink">{items.length}</span>{" "}
+                of <span className="font-semibold text-ink">{total}</span>{" "}
+                listing
                 {total === 1 ? "" : "s"}
                 {appliedCategory ? ` in ${appliedCategory}` : ""}
                 {appliedCity ? ` · ${appliedCity}` : ""}

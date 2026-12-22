@@ -1,4 +1,10 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+/*
+ ---break---
+ */
+@custom-variant dark (&:is(.dark *));
 
 /*
  * Theme tokens. The values below are the Agorapulse preset so the first paint
@@ -28,7 +34,8 @@
   --r-button: 9999px;
   --r-field: 12px;
   --r-card: 16px;
-  --sh-card: 0 1px 2px rgba(19, 43, 79, 0.06), 0 10px 28px rgba(19, 43, 79, 0.08);
+  --sh-card:
+    0 1px 2px rgba(19, 43, 79, 0.06), 0 10px 28px rgba(19, 43, 79, 0.08);
 
   /* Derived tints follow whichever colours are active. */
   --c-primary-hover: color-mix(in oklab, var(--c-primary-fill) 86%, black);
@@ -36,6 +43,25 @@
   --c-danger-soft: color-mix(in oklab, var(--c-danger) 10%, var(--c-surface));
   --c-success-soft: color-mix(in oklab, var(--c-success) 12%, var(--c-surface));
   --c-info-soft: color-mix(in oklab, var(--c-info) 14%, var(--c-surface));
+  --background: var(--c-bg);
+  --foreground: var(--c-ink);
+  --card: var(--c-surface);
+  --card-foreground: var(--c-ink);
+  --popover: var(--c-surface);
+  --popover-foreground: var(--c-ink);
+  --primary: var(--c-primary-fill);
+  --primary-foreground: var(--c-on-primary);
+  --secondary: var(--c-surface-alt);
+  --secondary-foreground: var(--c-ink);
+  --muted: var(--c-surface-alt);
+  --muted-foreground: var(--c-ink-muted);
+  --accent: var(--c-surface-alt);
+  --accent-foreground: var(--c-ink);
+  --destructive: var(--c-danger);
+  --border: var(--c-line);
+  --input: var(--c-line);
+  --ring: var(--c-link);
+  --radius: var(--r-card);
 }
 
 @theme inline {
@@ -67,6 +93,78 @@
   --radius-card: var(--r-card);
 
   --shadow-card: var(--sh-card);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-sidebar-border: var(--sidebar-border);
+
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+
+  --color-sidebar-accent: var(--sidebar-accent);
+
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+
+  --color-sidebar-primary: var(--sidebar-primary);
+
+  --color-sidebar-foreground: var(--sidebar-foreground);
+
+  --color-sidebar: var(--sidebar);
+
+  --color-chart-5: var(--chart-5);
+
+  --color-chart-4: var(--chart-4);
+
+  --color-chart-3: var(--chart-3);
+
+  --color-chart-2: var(--chart-2);
+
+  --color-chart-1: var(--chart-1);
+
+  --color-ring: var(--ring);
+
+  --color-input: var(--input);
+
+  --color-border: var(--border);
+
+  --color-destructive: var(--destructive);
+
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-muted: var(--muted);
+
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-secondary: var(--secondary);
+
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-popover: var(--popover);
+
+  --color-card-foreground: var(--card-foreground);
+
+  --color-card: var(--card);
+
+  --color-foreground: var(--foreground);
+
+  --color-background: var(--background);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+
+  --radius-md: calc(var(--radius) * 0.8);
+
+  --radius-lg: var(--radius);
+
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  --radius-3xl: calc(var(--radius) * 2.2);
+
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 @layer base {
@@ -81,6 +179,7 @@
     background: var(--c-bg);
     accent-color: var(--c-primary-fill);
     -webkit-font-smoothing: antialiased;
+    @apply bg-background text-foreground;
   }
 
   h1,
@@ -97,26 +196,52 @@
     outline: 2px solid var(--c-link);
     outline-offset: 2px;
   }
+  * {
+    @apply border-border outline-ring/50;
+  }
 }
 
 /* Decorative layers shared by the shell and the home page; they follow the active theme. */
 @utility bg-hero-glow {
   background:
-    radial-gradient(60% 60% at 15% 10%, color-mix(in oklab, var(--c-primary) 22%, transparent), transparent 70%),
-    radial-gradient(50% 50% at 90% 20%, color-mix(in oklab, var(--c-accent) 22%, transparent), transparent 70%);
+    radial-gradient(
+      60% 60% at 15% 10%,
+      color-mix(in oklab, var(--c-primary) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 50% at 90% 20%,
+      color-mix(in oklab, var(--c-accent) 22%, transparent),
+      transparent 70%
+    );
 }
 @utility bg-grid-faint {
   background-image:
-    linear-gradient(color-mix(in oklab, var(--c-ink) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--c-ink) 6%, transparent) 1px, transparent 1px);
+    linear-gradient(
+      color-mix(in oklab, var(--c-ink) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--c-ink) 6%, transparent) 1px,
+      transparent 1px
+    );
   background-size: 44px 44px;
   mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
 }
 @utility text-gradient-brand {
-  background-image: linear-gradient(100deg, var(--c-brand-text), var(--c-accent));
+  background-image: linear-gradient(
+    100deg,
+    var(--c-brand-text),
+    var(--c-accent)
+  );
   background-clip: text;
   color: transparent;
 }
 @utility bg-brand-gradient {
-  background-image: linear-gradient(120deg, var(--c-primary-fill), color-mix(in oklab, var(--c-primary-fill) 55%, var(--c-accent)));
+  background-image: linear-gradient(
+    120deg,
+    var(--c-primary-fill),
+    color-mix(in oklab, var(--c-primary-fill) 55%, var(--c-accent))
+  );
 }

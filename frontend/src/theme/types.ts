@@ -1,17 +1,33 @@
-export type FontId = "cabin" | "inter";
-export type ButtonShape = "pill" | "rounded" | "square";
-export type ColorScheme = "light" | "dark";
+export const FONT_IDS = [
+  "cabin",
+  "inter",
+  "plus-jakarta-sans",
+  "space-grotesk",
+  "outfit",
+  "dm-sans",
+  "fraunces",
+] as const;
+export type FontId = (typeof FONT_IDS)[number];
+
+export const BUTTON_SHAPES = ["pill", "rounded", "square"] as const;
+export type ButtonShape = (typeof BUTTON_SHAPES)[number];
+
+export const COLOR_SCHEMES = ["light", "dark"] as const;
+export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 
 export const THEME_PRESET_IDS = [
-  "agorapulse",
-  "classic",
-  "evergreen",
-  "midnight",
-  "royal",
-  "ocean",
-  "sunset",
-  "graphite",
-  "aurora",
+  "saffron-ember",
+  "nordic-cobalt",
+  "botanical-jade",
+  "midnight-cyan",
+  "velvet-amethyst",
+  "pacific-lagoon",
+  "jaipur-terracotta",
+  "carbon-amber",
+  "aurora-nebula",
+  "espresso-brass",
+  "kyoto-matcha",
+  "studio-crimson",
 ] as const;
 export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
 
@@ -51,12 +67,16 @@ export interface ThemePreset {
 export interface ThemeOverrides {
   primaryColor?: string;
   accentColor?: string;
+  /** Applies to both heading and body unless `headingFont` or `bodyFont` is also provided. */
   fontId?: FontId;
+  headingFont?: FontId;
+  bodyFont?: FontId;
   buttonShape?: ButtonShape;
 }
 
 export interface ResolvedTheme {
   presetId: ThemePresetId;
+  presetName: string;
   scheme: ColorScheme;
   /** CSS custom properties written to :root. */
   vars: Record<string, string>;

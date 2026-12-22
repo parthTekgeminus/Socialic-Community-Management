@@ -15,12 +15,12 @@ export const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <LandingPage /> },
-      { path: "businesses", element: <BusinessDirectoryPage /> },
       { path: "sign-in", element: <SignInPage /> },
       { path: "auth", element: <Navigate to="/sign-in" replace /> },
       {
         element: <RequireAuth />,
         children: [
+          { path: "businesses", element: <BusinessDirectoryPage /> },
           { path: "dashboard", element: <DashboardPage /> },
           { path: "profile", element: <ProfilePage /> },
           { path: "businesses/new", element: <BusinessCreatePage /> },

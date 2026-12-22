@@ -195,7 +195,7 @@ export function BusinessEditPage() {
             initialValues={businessToFormValues(business)}
             submitLabel="Save changes"
             savingLabel="Saving changes"
-            errorTitle="We couldn’t save these changes"
+            errorTitle="We couldn't save these changes"
             onSubmit={handleUpdate}
           />
         )}

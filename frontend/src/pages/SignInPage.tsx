@@ -180,12 +180,10 @@ export function SignInPage() {
                   <p className="mt-2 text-ink-muted">
                     {challenge.provider === "dev" ? (
                       <>
-                        Generated a 6-digit code for{" "}
+                        OTP has been successfully sent to {" "}
                         <span className="font-semibold text-ink">
                           {challenge.phone}
                         </span>
-                        . In development, check the backend terminal (
-                        <code>AUTH:DEV_OTP</code>).
                       </>
                     ) : (
                       <>

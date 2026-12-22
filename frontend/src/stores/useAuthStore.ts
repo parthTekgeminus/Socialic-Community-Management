@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { queryClient } from "../lib/queryClient";
 import {
   ApiRequestError,
   logoutSessionApi,
@@ -141,6 +142,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     } catch {
       // Clear in-memory state even if server session already expired.
     } finally {
+      queryClient.clear();
       set({
         user: null,
         accessToken: null,

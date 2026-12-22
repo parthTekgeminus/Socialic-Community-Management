@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Building2,
   Handshake,
+  LogIn,
   MapPin,
   ScanLine,
   Search,
@@ -13,6 +14,8 @@ import {
 } from "lucide-react";
 import { BRAND } from "../brand";
 import { ButtonLink } from "../components/ui/Button";
+import { buttonStyles } from "../components/ui/buttonStyles";
+import { useAuthStore } from "../stores/useAuthStore";
 import { useTenantStore } from "../stores/useTenantStore";
 
 const rise: Variants = {
@@ -84,6 +87,8 @@ const RESULTS = [
 ];
 
 export function LandingPage() {
+  const user = useAuthStore((s) => s.user);
+  const initializing = useAuthStore((s) => s.initializing);
   const tenant = useTenantStore((s) => s.tenant);
   const name = BRAND.name;
   const deps = tenant?.dependencies;
@@ -125,13 +130,34 @@ export function LandingPage() {
               animate="show"
               className="mt-9 flex flex-wrap gap-3"
             >
-              <ButtonLink to="/businesses" size="lg" className="shadow-card">
-                <Search aria-hidden="true" className="size-4" /> Explore the
-                directory
-              </ButtonLink>
-              <ButtonLink to="/dashboard" variant="outline" size="lg">
-                Open dashboard <ArrowRight aria-hidden="true" className="size-4" />
-              </ButtonLink>
+              {user ? (
+                <>
+                  <ButtonLink to="/businesses" size="lg" className="shadow-card">
+                    <Search aria-hidden="true" className="size-4" /> Explore the
+                    directory
+                  </ButtonLink>
+                  <ButtonLink to="/dashboard" variant="outline" size="lg">
+                    Open dashboard{" "}
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </ButtonLink>
+                </>
+              ) : (
+                <>
+                  {!initializing && (
+                    <ButtonLink to="/sign-in" size="lg" className="shadow-card">
+                      <LogIn aria-hidden="true" className="size-4" /> Sign in
+                      with WhatsApp
+                    </ButtonLink>
+                  )}
+                  <a
+                    href="#features"
+                    className={buttonStyles({ variant: "outline", size: "lg" })}
+                  >
+                    See how it works{" "}
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </a>
+                </>
+              )}
             </motion.div>
           </div>
 
@@ -211,14 +237,20 @@ export function LandingPage() {
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.06 }}
               >
-                <ButtonLink
-                  to={`/businesses?category=${encodeURIComponent(c)}`}
-                  variant="ghost"
-                  size="sm"
-                  className="border border-line bg-page"
-                >
-                  {c}
-                </ButtonLink>
+                {user ? (
+                  <ButtonLink
+                    to={`/businesses?category=${encodeURIComponent(c)}`}
+                    variant="ghost"
+                    size="sm"
+                    className="border border-line bg-page"
+                  >
+                    {c}
+                  </ButtonLink>
+                ) : (
+                  <span className="inline-flex h-9 items-center rounded-btn border border-line bg-page px-4 text-sm font-semibold text-ink">
+                    {c}
+                  </span>
+                )}
               </motion.span>
             ))}
           </div>

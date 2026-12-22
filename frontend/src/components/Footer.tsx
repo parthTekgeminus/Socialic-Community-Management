@@ -11,14 +11,20 @@ import {
   Sparkles,
 } from "lucide-react";
 import { BRAND } from "../brand";
+import { useAuthStore } from "../stores/useAuthStore";
 import { useTenantStore } from "../stores/useTenantStore";
 import { CommunityLogo } from "./CommunityLogo";
 
-const PLATFORM = [
+const AUTH_PLATFORM = [
   { to: "/businesses", label: "Business directory" },
   { to: "/businesses/new", label: "List a business" },
   { to: "/dashboard", label: "Member dashboard" },
   { to: "/profile", label: "My profile" },
+];
+
+const PUBLIC_PLATFORM = [
+  { to: "/", label: "Home" },
+  { to: "/sign-in", label: "Sign in" },
 ];
 
 const ROADMAP = [
@@ -31,10 +37,12 @@ export function Footer() {
   const platformHeadingId = useId();
   const categoriesHeadingId = useId();
 
+  const user = useAuthStore((s) => s.user);
   const tenant = useTenantStore((s) => s.tenant);
   const name = BRAND.name;
   const tagline = BRAND.tagline;
   const featured = tenant?.feedConfig?.featuredCategories ?? [];
+  const platformLinks = user ? AUTH_PLATFORM : PUBLIC_PLATFORM;
   const year = new Date().getFullYear();
 
   const toTop = () => {
@@ -68,10 +76,11 @@ export function Footer() {
             </p>
           </div>
           <Link
-            to="/businesses/new"
+            to={user ? "/businesses/new" : "/sign-in"}
             className="inline-flex h-12 items-center justify-center gap-2 rounded-btn bg-surface px-6 font-semibold text-link shadow-card transition hover:-translate-y-0.5"
           >
-            List your business <ArrowRight aria-hidden="true" className="size-4" />
+            {user ? "List your business" : "Sign in to get started"}{" "}
+            <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         </motion.div>
 
@@ -94,7 +103,7 @@ export function Footer() {
               Platform
             </h3>
             <ul className="mt-4 space-y-2.5">
-              {PLATFORM.map((l) => (
+              {platformLinks.map((l) => (
                 <li key={l.to}>
                   <Link
                     to={l.to}
@@ -137,12 +146,18 @@ export function Footer() {
             <ul className="mt-4 flex flex-wrap gap-2">
               {featured.map((c) => (
                 <li key={c}>
-                  <Link
-                    to={`/businesses?category=${encodeURIComponent(c)}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-primary hover:text-link"
-                  >
-                    <Building2 aria-hidden="true" className="size-3" /> {c}
-                  </Link>
+                  {user ? (
+                    <Link
+                      to={`/businesses?category=${encodeURIComponent(c)}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-primary hover:text-link"
+                    >
+                      <Building2 aria-hidden="true" className="size-3" /> {c}
+                    </Link>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink">
+                      <Building2 aria-hidden="true" className="size-3" /> {c}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,58 +1,64 @@
 import type { TenantBranding } from "../types/tenant";
 import { derivePrimaryRoles, normalizeHex } from "./color";
-import { FONT_STACKS } from "./fonts";
-import { DEFAULT_PRESET_ID, THEME_PRESETS, isPresetId } from "./presets";
-import type {
-  ButtonShape,
-  FontId,
-  ResolvedTheme,
-  ThemeOverrides,
+import { FONT_STACKS, isFontId, resolveFontId } from "./fonts";
+import {
+  DEFAULT_PRESET_ID,
+  THEME_PRESETS,
+  resolvePresetId,
+} from "./presets";
+import {
+  BUTTON_SHAPES,
+  type ButtonShape,
+  type ResolvedTheme,
+  type ThemeOverrides,
 } from "./types";
 
-const BUTTON_RADIUS: Record<ButtonShape, string> = {
-  pill: "9999px",
-  rounded: "10px",
-  square: "4px",
+const RADIUS_BY_SHAPE: Record<
+  ButtonShape,
+  { button: string; field: string }
+> = {
+  pill: { button: "9999px", field: "12px" },
+  rounded: { button: "10px", field: "8px" },
+  square: { button: "4px", field: "4px" },
 };
-const FIELD_RADIUS: Record<ButtonShape, string> = {
-  pill: "12px",
-  rounded: "8px",
-  square: "4px",
-};
-
-function isFontId(value: unknown): value is FontId {
-  return value === "cabin" || value === "inter";
-}
 
 function isButtonShape(value: unknown): value is ButtonShape {
-  return value === "pill" || value === "rounded" || value === "square";
+  return (
+    typeof value === "string" &&
+    (BUTTON_SHAPES as readonly string[]).includes(value)
+  );
 }
 
 /**
  * Turns a community's branding into CSS variables.
  *
- * - `branding.themeId` picks a preset; `branding.themeOverrides` tweaks it.
- * - Communities saved before presets existed have no `themeId`. They get the
- *   default preset with their stored primary/accent colours applied on top.
- * - `previewId` (theme gallery) wins over everything and ignores overrides.
+ * - `branding.themeId` picks a preset (supporting both current and legacy ids);
+ *   `branding.themeOverrides` tweaks colors, fonts, or button shape.
+ * - Communities created before presets existed have no `themeId` and inherit the
+ *   default preset with their stored primary/accent colours and typography.
+ * - `previewId` (theme menu or `?theme=...`) overrides tenant choices and
+ *   ignores overrides so each preset renders cleanly as designed.
  */
 export function resolveTheme(
   branding: TenantBranding | null,
   previewId?: string | null,
 ): ResolvedTheme {
-  const preview = isPresetId(previewId) ? previewId : null;
-  const declared = isPresetId(branding?.themeId) ? branding.themeId : null;
+  const preview = resolvePresetId(previewId);
+  const declared = resolvePresetId(branding?.themeId);
   const preset = THEME_PRESETS[preview ?? declared ?? DEFAULT_PRESET_ID];
 
   let overrides: ThemeOverrides = {};
   if (!preview) {
-    overrides =
-      declared === null
-        ? {
-            primaryColor: branding?.primaryColor,
-            accentColor: branding?.accentColor,
-          }
-        : { ...branding?.themeOverrides };
+    if (declared === null) {
+      const legacyFont = resolveFontId(branding?.typography);
+      overrides = {
+        primaryColor: branding?.primaryColor,
+        accentColor: branding?.accentColor,
+        ...(legacyFont ? { fontId: legacyFont } : {}),
+      };
+    } else {
+      overrides = { ...branding?.themeOverrides };
+    }
   }
 
   const p = preset.palette;
@@ -61,12 +67,16 @@ export function resolveTheme(
   const shape = isButtonShape(overrides.buttonShape)
     ? overrides.buttonShape
     : preset.buttonShape;
-  const headingFont = isFontId(overrides.fontId)
+
+  const sharedFontOverride = isFontId(overrides.fontId)
     ? overrides.fontId
-    : preset.headingFont;
-  const bodyFont = isFontId(overrides.fontId)
-    ? overrides.fontId
-    : preset.bodyFont;
+    : null;
+  const headingFont = isFontId(overrides.headingFont)
+    ? overrides.headingFont
+    : (sharedFontOverride ?? preset.headingFont);
+  const bodyFont = isFontId(overrides.bodyFont)
+    ? overrides.bodyFont
+    : (sharedFontOverride ?? preset.bodyFont);
 
   const roles = derivePrimaryRoles(primary, {
     darkLabel: preset.scheme === "dark" ? p.bg : p.ink,
@@ -75,8 +85,11 @@ export function resolveTheme(
     scheme: preset.scheme,
   });
 
+  const radii = RADIUS_BY_SHAPE[shape];
+
   return {
     presetId: preset.id,
+    presetName: preset.name,
     scheme: preset.scheme,
     fonts: Array.from(new Set([headingFont, bodyFont])),
     vars: {
@@ -98,8 +111,8 @@ export function resolveTheme(
       "--f-heading": FONT_STACKS[headingFont],
       "--f-body": FONT_STACKS[bodyFont],
       "--w-heading": String(preset.headingWeight),
-      "--r-button": BUTTON_RADIUS[shape],
-      "--r-field": FIELD_RADIUS[shape],
+      "--r-button": radii.button,
+      "--r-field": radii.field,
       "--r-card": `${preset.cardRadiusPx}px`,
       "--sh-card": preset.cardShadow,
     },

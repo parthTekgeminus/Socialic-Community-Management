@@ -193,7 +193,7 @@ export async function listBusinesses(params: {
 
   const [docs, total] = await Promise.all([
     BusinessModel.find(scopedFilter)
-      .sort({ isVerfied: -1, businessName: 1 })
+      .sort({ isVerified: -1, businessName: 1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean<IBusiness[]>()
