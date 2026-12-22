@@ -140,15 +140,27 @@ export function createApp() {
     res.status(404).json({ error: "Route not found", code: "NOT_FOUND" });
   });
 
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     void _next;
 
-    if (err instanceof AuthError || err instanceof AuthError) {
+    const shouldLog = process.env.NODE_ENV !== "test";
+
+    if (err instanceof AuthError || err instanceof AppError) {
+      if (shouldLog) {
+        console.warn(
+          `[API:${err.statusCode}] ${req.method} ${req.originalUrl} (${err.code}): ${err.message}`,
+        );
+      }
       res.status(err.statusCode).json({ error: err.message, code: err.code });
       return;
     }
 
     if (err instanceof ZodError) {
+      if (shouldLog) {
+        console.warn(
+          `[API:400] ${req.method} ${req.originalUrl} (VALIDATION_ERROR): ${err.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`,
+        );
+      }
       res.status(400).json({
         error: "Invalid request payload",
         code: "VALIDATION_ERROR",
@@ -163,6 +175,18 @@ export function createApp() {
     const message =
       err instanceof Error ? err.message : "Internal server error";
     const status = message.startsWith("Origin not allowed by CORS") ? 403 : 500;
+    if (shouldLog) {
+      if (status >= 500) {
+        console.error(
+          `[API:${status}] ${req.method} ${req.originalUrl}:`,
+          err,
+        );
+      } else {
+        console.warn(
+          `[API:${status}] ${req.method} ${req.originalUrl}: ${message}`,
+        );
+      }
+    }
     res.status(status).json({ error: message });
   });
 

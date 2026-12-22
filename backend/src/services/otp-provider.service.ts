@@ -58,7 +58,15 @@ export function buildMsg91WhatsAppPayload(params: {
 class DevConsoleOtpProvider implements OtpSender {
   async sendOtp(input: OtpDispatchInput): Promise<OtpDispatchResult> {
     console.log(
-      `[AUTH:DEV_OTP] community="${input.communityName}" phone=${input.phoneE164} otp=${input.otp} (valid ${input.ttlSeconds}s)`,
+      [
+        "",
+        "==================================================",
+        `[AUTH:DEV_OTP] Community : ${input.communityName}`,
+        `[AUTH:DEV_OTP] Phone     : ${input.phoneE164}`,
+        `[AUTH:DEV_OTP] OTP Code  : ${input.otp} (valid ${input.ttlSeconds}s)`,
+        "==================================================",
+        "",
+      ].join("\n"),
     );
     return { provider: "dev" };
   }
@@ -88,17 +96,40 @@ class Msg91WhatsAppOtpProvider implements OtpSender {
       signal: AbortSignal.timeout(10_000),
     });
 
-    const data = (await response.json().catch(() => ({}))) as {
+    const rawBody = await response.text().catch(() => "");
+    let data: {
       status?: string;
+      hasError?: boolean;
       message?: string;
+      errors?: unknown;
       request_id?: string;
-    };
+    } = {};
 
-    if (!response.ok || data.status === "error") {
-      throw new Error(
+    if (rawBody) {
+      try {
+        data = JSON.parse(rawBody) as typeof data;
+      } catch {
+        // Keep rawBody fallback when MSG91 returns non-JSON text.
+      }
+    }
+
+    if (
+      !response.ok ||
+      data.hasError ||
+      data.status === "error" ||
+      data.status === "fail"
+    ) {
+      const detail =
+        (typeof data.errors === "string" && data.errors) ||
+        (data.errors ? JSON.stringify(data.errors) : "") ||
         data.message ||
-          `MSG91 WhatsApp OTP dispatch failed with HTTP ${response.status}`,
+        rawBody.slice(0, 300) ||
+        `HTTP ${response.status}`;
+
+      console.error(
+        `[OTP:MSG91] status=${response.status} body=${rawBody.slice(0, 500)}`,
       );
+      throw new Error(`MSG91 WhatsApp OTP dispatch failed: ${detail}`);
     }
 
     return {

@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import type { IBusiness } from "../models/business.model";
 import type { ICategory } from "../models/category.model";
 import { scopeByOwner, scopeByTenant } from "../repositories/tenant-scope";
-import { sanitizeBusinessForViewer } from "./business.service";
+import {
+  assertCanManageBusiness,
+  buildBusinessUpdateOps,
+  sanitizeBusinessForViewer,
+} from "./business.service";
 import { validateTenantCustomFields } from "./profile.service";
 import { mergeCategories } from "./taxonomy.service";
 
@@ -91,5 +95,52 @@ describe("Topic 3 services: tenant scope, taxonomies, profile & business", () =>
 
     const ownerView = sanitizeBusinessForViewer(biz, { uid: "usr_owner", role: "member" });
     assert.equal(ownerView.ownerContact?.name, "Aarav");
+  });
+
+  it("enforces owner or admin permissions in assertCanManageBusiness", () => {
+    const biz = {
+      businessId: "biz_1",
+      communityId: "comm_jsgif_01",
+      ownerUid: "usr_owner",
+    } as IBusiness;
+
+    assert.throws(() => assertCanManageBusiness(null, "usr_owner", "member", "delete"));
+    assert.throws(() => assertCanManageBusiness(biz, "usr_other", "member", "delete"));
+    assert.doesNotThrow(() => assertCanManageBusiness(biz, "usr_owner", "member", "delete"));
+    assert.doesNotThrow(() => assertCanManageBusiness(biz, "usr_admin", "community_admin", "edit"));
+  });
+
+  it("moves cleared optional strings to $unset in buildBusinessUpdateOps", () => {
+    const ops = buildBusinessUpdateOps(
+      {
+        businessName: "Updated Timber",
+        tagline: "",
+        description: "",
+        websiteUrl: "",
+        subCategory: "",
+        specialities: ["Teak"],
+      },
+      [
+        {
+          key: "gstNumber",
+          label: "GSTIN",
+          type: "text",
+        },
+      ],
+    );
+
+    assert.deepEqual(ops.$set, {
+      businessName: "Updated Timber",
+      specialities: ["Teak"],
+    });
+    assert.deepEqual(ops.$unset, {
+      subCategory: 1,
+      tagline: 1,
+      description: 1,
+      websiteUrl: 1,
+    });
+
+    const emptyOps = buildBusinessUpdateOps({}, []);
+    assert.deepEqual(emptyOps, {});
   });
 });

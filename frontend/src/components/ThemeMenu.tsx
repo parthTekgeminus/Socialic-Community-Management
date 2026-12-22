@@ -115,7 +115,7 @@ export function ThemeMenu() {
           role="menu"
           aria-labelledby={triggerId}
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 z-40 mt-2 w-60 rounded-card border border-line bg-surface p-1.5 shadow-card"
+          className="absolute right-0 z-40 mt-2 max-h-[70vh] w-64 overflow-y-auto rounded-card border border-line bg-surface p-1.5 shadow-card"
         >
           {THEME_PRESET_IDS.map((id) => {
             const preset = THEME_PRESETS[id];

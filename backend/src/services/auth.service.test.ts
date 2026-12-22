@@ -2,12 +2,14 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   AuthError,
+  generateNumericOtp,
   hashOtpCode,
   normalizePhoneE164,
   signAccessToken,
   verifyAccessToken,
   verifyOtpHash,
 } from "./auth.service";
+import { parseBackendEnv } from "../config/config";
 import {
   buildMsg91WhatsAppPayload,
   toMsg91Digits,
@@ -66,6 +68,96 @@ describe("auth.service & otp-provider.service", () => {
     assert.equal(
       payload.payload.template.to_and_components[0]?.components.body_1.value,
       "654321",
+    );
+  });
+  it("selects DEV_OTP in development and TEST_OTP in test only when OTP_PROVIDER=dev", () => {
+    assert.equal(
+      generateNumericOtp({
+        NODE_ENV: "development",
+        OTP_PROVIDER: "dev",
+        DEV_OTP: "123456",
+        TEST_OTP: "654321",
+      }),
+      "123456",
+    );
+
+    assert.equal(
+      generateNumericOtp({
+        NODE_ENV: "test",
+        OTP_PROVIDER: "dev",
+        DEV_OTP: "123456",
+        TEST_OTP: "654321",
+      }),
+      "654321",
+    );
+
+    const prodOtp = generateNumericOtp({
+      NODE_ENV: "production",
+      OTP_PROVIDER: "dev",
+      DEV_OTP: "012345",
+      TEST_OTP: "065432",
+    });
+    assert.match(prodOtp, /^\d{6}$/);
+    assert.notEqual(prodOtp, "012345");
+    assert.notEqual(prodOtp, "065432");
+
+    const msg91Otp = generateNumericOtp({
+      NODE_ENV: "development",
+      OTP_PROVIDER: "msg91_whatsapp",
+      DEV_OTP: "012345",
+      TEST_OTP: "065432",
+    });
+    assert.match(msg91Otp, /^\d{6}$/);
+    assert.notEqual(msg91Otp, "012345");
+  });
+
+  it("rejects DEV_OTP and TEST_OTP at config parse in production or when using MSG91", () => {
+    const validDev = parseBackendEnv({
+      NODE_ENV: "development",
+      OTP_PROVIDER: "dev",
+      DEV_OTP: "123456",
+    });
+    assert.equal(validDev.DEV_OTP, "123456");
+
+    const validTest = parseBackendEnv({
+      NODE_ENV: "test",
+      OTP_PROVIDER: "dev",
+      TEST_OTP: "654321",
+    });
+    assert.equal(validTest.TEST_OTP, "654321");
+
+    assert.throws(
+      () =>
+        parseBackendEnv({
+          NODE_ENV: "production",
+          OTP_PROVIDER: "dev",
+          JWT_ACCESS_SECRET: "a".repeat(32),
+          DEV_OTP: "123456",
+        }),
+      /DEV_OTP is forbidden when NODE_ENV=production/,
+    );
+
+    assert.throws(
+      () =>
+        parseBackendEnv({
+          NODE_ENV: "test",
+          OTP_PROVIDER: "msg91_whatsapp",
+          MSG91_AUTH_KEY: "key",
+          MSG91_WHATSAPP_INTEGRATED_NUMBER: "919999999999",
+          MSG91_WHATSAPP_TEMPLATE_NAME: "otp_tpl",
+          TEST_OTP: "123456",
+        }),
+      /TEST_OTP is only allowed when OTP_PROVIDER=dev/,
+    );
+
+    assert.throws(
+      () =>
+        parseBackendEnv({
+          NODE_ENV: "development",
+          OTP_PROVIDER: "dev",
+          DEV_OTP: "123",
+        }),
+      /6-digit numeric OTP/,
     );
   });
 });

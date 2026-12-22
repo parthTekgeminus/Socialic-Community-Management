@@ -1,6 +1,12 @@
 /** Small WCAG colour helpers. Hex in, hex out; no dependencies. */
 
+import type { ColorScheme } from "./types";
+
 const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const WHITE = "#FFFFFF";
+const BLACK = "#000000";
+const WCAG_AA = 4.5;
+const WCAG_LARGE = 3;
 
 export function normalizeHex(value: string | undefined | null): string | null {
   if (!value) return null;
@@ -29,7 +35,7 @@ function toHex([r, g, b]: [number, number, number]): string {
   return `#${part(r)}${part(g)}${part(b)}`.toUpperCase();
 }
 
-function luminance(hex: string): number {
+export function relativeLuminance(hex: string): number {
   const channel = (v: number) => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
@@ -38,11 +44,26 @@ function luminance(hex: string): number {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
+export function isLightHex(hex: string): boolean {
+  return relativeLuminance(hex) > 0.179;
+}
+
 export function contrastRatio(a: string, b: string): number {
-  const la = luminance(a);
-  const lb = luminance(b);
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
   const [hi, lo] = la >= lb ? [la, lb] : [lb, la];
   return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Picks whichever candidate gives higher WCAG contrast on `bgHex`. */
+export function pickReadableText(
+  bgHex: string,
+  lightCandidate = WHITE,
+  darkCandidate = BLACK,
+): string {
+  return contrastRatio(bgHex, lightCandidate) >= contrastRatio(bgHex, darkCandidate)
+    ? lightCandidate
+    : darkCandidate;
 }
 
 /** Share `t` (0..1) of `towards` mixed into `base`. */
@@ -85,11 +106,10 @@ export interface PrimaryRoles {
   largeText: string;
 }
 
-const AA = 4.5;
-
 /**
- * Turns one brand colour into roles that stay readable: white labels on a
- * slightly deeper fill when that works, dark labels otherwise.
+ * Turns one brand colour into contrast-safe UI roles:
+ * keeps vivid white labels where a modest shade passes WCAG AA, or uses the
+ * dark label when bright hues (amber, mint, cyan) read better with dark text.
  */
 export function derivePrimaryRoles(
   primary: string,
@@ -97,38 +117,46 @@ export function derivePrimaryRoles(
     darkLabel: string;
     surface: string;
     bg: string;
-    scheme: "light" | "dark";
+    scheme: ColorScheme;
   },
 ): PrimaryRoles {
-  const white = "#FFFFFF";
-  const black = "#000000";
-
-  const deeper = shadeToContrast(primary, white, AA, black, 0.35);
+  const deeperWhite = shadeToContrast(primary, WHITE, WCAG_AA, BLACK, 0.35);
   let fill: string;
   let onFill: string;
-  if (deeper) {
-    fill = deeper;
-    onFill = white;
+
+  if (deeperWhite) {
+    fill = deeperWhite;
+    onFill = WHITE;
   } else {
-    onFill = opts.darkLabel;
-    fill = shadeToContrast(primary, onFill, AA, white, 0.6) ?? primary;
+    const brightDark = shadeToContrast(primary, opts.darkLabel, WCAG_AA, WHITE, 0.65);
+    if (brightDark) {
+      fill = brightDark;
+      onFill = opts.darkLabel;
+    } else {
+      fill =
+        shadeToContrast(primary, WHITE, WCAG_AA, BLACK, 0.85) ?? primary;
+      onFill = pickReadableText(fill, WHITE, opts.darkLabel);
+    }
   }
 
+  const towardsInk = opts.scheme === "dark" ? WHITE : BLACK;
   const text =
-    shadeToContrast(
-      primary,
-      opts.surface,
-      AA,
-      opts.scheme === "dark" ? white : black,
-    ) ?? primary;
+    shadeToContrast(primary, opts.surface, WCAG_AA, towardsInk) ??
+    pickReadableText(opts.surface, WHITE, opts.darkLabel);
 
   const largeText =
-    shadeToContrast(
-      primary,
-      opts.bg,
-      3,
-      opts.scheme === "dark" ? white : black,
-    ) ?? primary;
+    shadeToContrast(primary, opts.bg, WCAG_LARGE, towardsInk) ??
+    pickReadableText(opts.bg, WHITE, opts.darkLabel);
 
   return { fill, onFill, text, largeText };
+}
+
+/** Computes a contrast-safe accent colour for small labels on `surface`. */
+export function deriveAccentText(
+  accent: string,
+  surface: string,
+  scheme: ColorScheme,
+): string {
+  const towards = scheme === "dark" ? WHITE : BLACK;
+  return shadeToContrast(accent, surface, WCAG_AA, towards) ?? accent;
 }

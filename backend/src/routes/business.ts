@@ -5,6 +5,7 @@ import {
   CreateBusinessSchema,
   UpdateBusinessSchema,
   createBusiness,
+  deleteBusiness,
   getBusinessById,
   listBusinesses,
   updateBusiness,
@@ -137,4 +138,20 @@ businessRouter.patch("/:businessId", requireAuth, async (req: Request, res: Resp
     });
 
     res.status(200).json({ business });
-})
+});
+
+businessRouter.delete("/:businessId", requireAuth, async (req: Request, res: Response) => {
+    if (!req.tenant || !req.auth) {
+        throw new AppError(401, "UNAUTHENTICATED", "Authentication required");
+    }
+
+    const businessId = readRouteParam(req.params.businessId);
+    const result = await deleteBusiness({
+        tenant: req.tenant,
+        businessId,
+        actorUid: req.auth.sub,
+        actorRole: req.auth.role,
+    });
+
+    res.status(200).json(result);
+});

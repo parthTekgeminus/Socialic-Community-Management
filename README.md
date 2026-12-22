@@ -135,6 +135,8 @@ npm run dev
 
 ## 4-Week Bottom-Up Roadmap
 
+> **Superseded in part:** the nine requirements restated in December 2026 reorder this roadmap. See [`assets/docs/Socialic-Requirements-Gap-Analysis.md`](assets/docs/Socialic-Requirements-Gap-Analysis.md) for the gap analysis and the phased plan (Phases 0–6).
+
 | Phase / Week | Core Focus | Status |
 |---|---|---|
 | **Week 1** | Requirements, Normalized `14`-Collection Data Model (`JSGIF` sample), System Design & Component Interaction, DB Setup | Data Model, Compass ER Diagram, System Design & `socialic_dev` Backend Foundation Complete |
@@ -147,7 +149,8 @@ npm run dev
 
 ## Documentation Index
 
-* **System Architecture & APIs:** [`docs/Socialic-System-Design.md`](docs/Socialic-System-Design.md)
-* **Bottom-Up Execution Plan:** [`docs/development-planning-report.md`](docs/development-planning-report.md) · [`docs/Socialic-4-Week-Development-Plan.docx`](docs/Socialic-4-Week-Development-Plan.docx)
-* **Technical SRS Overview:** [`docs/Socialic-Technical-Report.docx`](docs/Socialic-Technical-Report.docx)
+* **Requirements Gap Analysis & Phased Roadmap:** [`assets/docs/Socialic-Requirements-Gap-Analysis.md`](assets/docs/Socialic-Requirements-Gap-Analysis.md)
+* **System Architecture & APIs:** [`assets/docs/Socialic-System-Design.md`](assets/docs/Socialic-System-Design.md)
+* **Bottom-Up Execution Plan:** [`assets/docs/development-planning-report.md`](assets/docs/development-planning-report.md) · [`assets/docs/Socialic-4-Week-Development-Plan.docx`](assets/docs/Socialic-4-Week-Development-Plan.docx)
+* **Technical SRS Overview:** [`assets/docs/Socialic-Technical-Report.docx`](assets/docs/Socialic-Technical-Report.docx)
 * **Visual Diagrams:** [`assets/Socialic-Low-level Architecture.png`](assets/Socialic-Low-level%20Architecture.png) · [`assets/socialic_dev_data-model.png`](assets/socialic_dev_data-model.png)

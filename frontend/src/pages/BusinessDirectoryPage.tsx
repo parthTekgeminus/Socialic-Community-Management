@@ -1,31 +1,28 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
+import { motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
-  BadgeCheck,
   ExternalLink,
   MapPin,
   Phone,
   Search,
-  Store,
   X,
 } from "lucide-react";
 import { BusinessDetailDialog } from "../components/BusinessDetailDialog";
 import { Alert } from "../components/ui/Alert";
-import { Badge } from "../components/ui/Badge";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { useBusinessesQuery } from "../hooks/useBusinessesQuery";
 import { ApiRequestError, getApiErrorMessage } from "../services/apiClient";
 import {
-  listBusinesses,
   type BusinessDirectoryItem,
 } from "../services/businessApi";
 import {
   fetchTenantTaxonomies,
-  type TenantCategory,
 } from "../services/taxonomiesApi";
 import { useAuthStore } from "../stores/useAuthStore";
-import { useTenantStore } from "../stores/useTenantStore";
 import { initialsOf, safeHttpUrl } from "../utils/formatters";
 
 const PAGE_SIZE = 12;
@@ -86,7 +83,9 @@ function DirectorySearchForm({
   const [cityInput, setCityInput] = useState(initialCity);
 
   const showClear =
-    hasAnyActiveFilter || qInput.trim().length > 0 || cityInput.trim().length > 0;
+    hasAnyActiveFilter ||
+    qInput.trim().length > 0 ||
+    cityInput.trim().length > 0;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -165,80 +164,48 @@ function DirectorySearchForm({
 }
 
 export function BusinessDirectoryPage() {
-  const tenant = useTenantStore((s) => s.tenant);
   const accessToken = useAuthStore((s) => s.accessToken);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [resetVersion, setResetVersion] = useState(0);
-  const [retry, setRetry] = useState(0);
   const [selectedBusiness, setSelectedBusiness] =
     useState<BusinessDirectoryItem | null>(null);
-
-  const [categories, setCategories] = useState<TenantCategory[]>([]);
-  const [items, setItems] = useState<BusinessDirectoryItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [completedKey, setCompletedKey] = useState<string | null>(null);
-  const [error, setError] = useState<{
-    message: string;
-    needsAuth: boolean;
-  } | null>(null);
-
   const appliedQ = searchParams.get("q")?.trim() ?? "";
   const appliedCategory = searchParams.get("category")?.trim() ?? "";
   const appliedCity = searchParams.get("city")?.trim() ?? "";
   const rawPage = Number.parseInt(searchParams.get("page") ?? "1", 10);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
 
-  const fetchKey = `${appliedQ}|${appliedCategory}|${appliedCity}|${page}|${accessToken ?? "anon"}|${retry}`;
-  const loading = completedKey !== fetchKey;
+  const taxonomiesQuery = useQuery({
+    queryKey: ["taxonomies"],
+    queryFn: ({ signal }) => fetchTenantTaxonomies(signal),
+    staleTime: 5 * 60_000,
+  });
+  const categories = taxonomiesQuery.data?.categories ?? [];
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetchTenantTaxonomies(controller.signal)
-      .then((res) => {
-        if (!controller.signal.aborted) setCategories(res.categories);
-      })
-      .catch(() => {
-        // Taxonomies are optional; unfiltered results still render cleanly.
-      });
-    return () => controller.abort();
-  }, []);
+  const businessesQuery = useBusinessesQuery({
+    q: appliedQ || undefined,
+    category: appliedCategory || undefined,
+    city: appliedCity || undefined,
+    page,
+    limit: PAGE_SIZE,
+    accessToken,
+  });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void listBusinesses({
-      q: appliedQ || undefined,
-      category: appliedCategory || undefined,
-      city: appliedCity || undefined,
-      page,
-      limit: PAGE_SIZE,
-      accessToken,
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        setItems(res.items);
-        setTotal(res.total);
-        setError(null);
-      })
-      .catch((loadError: unknown) => {
-        if (controller.signal.aborted) return;
-        const needsAuth =
-          loadError instanceof ApiRequestError && loadError.status === 401;
-        setError({
-          needsAuth,
-          message: getApiErrorMessage(
-            loadError,
-            "Could not load the business directory.",
-          ),
-        });
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setCompletedKey(fetchKey);
-      });
-
-    return () => controller.abort();
-  }, [accessToken, appliedCategory, appliedCity, appliedQ, fetchKey, page]);
+  const items = businessesQuery.data?.items ?? [];
+  const total = businessesQuery.data?.total ?? 0;
+  const loading = businessesQuery.isPending;
+  const error = businessesQuery.error
+    ? {
+        needsAuth:
+          businessesQuery.error instanceof ApiRequestError &&
+          businessesQuery.error.status === 401,
+        message: getApiErrorMessage(
+          businessesQuery.error,
+          "Could not load the business directory.",
+        ),
+      }
+    : null;
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const hasFilters = Boolean(appliedQ || appliedCategory || appliedCity);
@@ -254,12 +221,10 @@ export function BusinessDirectoryPage() {
     if (next.category) params.set("category", next.category);
     if (next.city) params.set("city", next.city);
     if (next.page && next.page > 1) params.set("page", String(next.page));
-    setError(null);
     setSearchParams(params);
   }
 
   function handleClearAll() {
-    setError(null);
     setResetVersion((v) => v + 1);
     setSearchParams({});
   }
@@ -272,27 +237,22 @@ export function BusinessDirectoryPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-link">
-            {tenant?.branding.name ?? "Socialic"} Directory
-          </p>
-          <h1 className="mt-2 text-3xl text-ink sm:text-4xl">
-            Business directory
-          </h1>
-          <p className="mt-2 text-ink-muted">
-            Discover verified suppliers, service providers, and community-owned
-            businesses.
-          </p>
-        </div>
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="max-w-2xl"
+      >
+        <h1 className="text-3xl text-ink sm:text-5xl">
+          Find the right member business.
+        </h1>
+        <p className="mt-3 text-lg text-ink-muted">
+          Search suppliers, manufacturers and service providers by what they
+          make, where they are, or who runs them.
+        </p>
+      </motion.div>
 
-        <ButtonLink to="/businesses/new" size="md">
-          <Store aria-hidden="true" className="size-4" />
-          List your business
-        </ButtonLink>
-      </div>
-
-      <Card className="mt-7 p-4 sm:p-5">
+      <Card className="mt-8 p-4 sm:p-5">
         <DirectorySearchForm
           key={`${appliedQ}|${appliedCity}|${resetVersion}`}
           initialQ={appliedQ}
@@ -393,10 +353,7 @@ export function BusinessDirectoryPage() {
               ) : (
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    setError(null);
-                    setRetry((value) => value + 1);
-                  }}
+                  onClick={() => void businessesQuery.refetch()}
                 >
                   Retry
                 </Button>
@@ -425,8 +382,9 @@ export function BusinessDirectoryPage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
               <p>
                 Showing{" "}
-                <span className="font-semibold text-ink">{items.length}</span> of{" "}
-                <span className="font-semibold text-ink">{total}</span> listing
+                <span className="font-semibold text-ink">{items.length}</span>{" "}
+                of <span className="font-semibold text-ink">{total}</span>{" "}
+                listing
                 {total === 1 ? "" : "s"}
                 {appliedCategory ? ` in ${appliedCategory}` : ""}
                 {appliedCity ? ` · ${appliedCity}` : ""}
@@ -443,7 +401,7 @@ export function BusinessDirectoryPage() {
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((business) => {
+              {items.map((business, index) => {
                 const primaryAddress = business.addresses[0];
                 const locationText = primaryAddress
                   ? [primaryAddress.city, primaryAddress.state]
@@ -459,21 +417,32 @@ export function BusinessDirectoryPage() {
                   business.specialities.length - shownSpecialities.length;
 
                 return (
-                  <article
+                  <motion.article
                     key={business.businessId}
-                    className="group flex flex-col rounded-card border border-line/80 bg-surface p-5 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 motion-reduce:hover:translate-y-0"
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      delay: Math.min(index, 8) * 0.04,
+                      duration: 0.35,
+                    }}
+                    whileHover={{ y: -4 }}
+                    className="group relative flex flex-col overflow-hidden rounded-card border border-line/80 bg-surface p-5 transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-card"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-brand-gradient transition-transform duration-300 group-hover:scale-x-100"
+                    />
                     <header className="flex items-start gap-3">
                       {logo ? (
                         <img
                           src={logo}
                           alt=""
-                          className="size-11 shrink-0 rounded-xl border border-line object-cover"
+                          className="size-12 shrink-0 rounded-xl border border-line object-cover"
                         />
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft font-heading text-sm font-bold text-link"
+                          className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-gradient font-heading text-sm font-bold text-on-primary"
                         >
                           {initialsOf(business.businessName, "B")}
                         </span>
@@ -490,18 +459,9 @@ export function BusinessDirectoryPage() {
                               {business.businessName}
                             </button>
                           </h2>
-                          {business.isVerified && (
-                            <Badge tone="success">
-                              <BadgeCheck
-                                aria-hidden="true"
-                                className="mr-1 size-3.5"
-                              />
-                              Verified
-                            </Badge>
-                          )}
                         </div>
 
-                        <p className="mt-0.5 text-xs font-medium text-link">
+                        <p className="mt-0.5 text-sm text-ink-muted">
                           {business.category}
                           {business.subCategory
                             ? ` · ${business.subCategory}`
@@ -592,7 +552,7 @@ export function BusinessDirectoryPage() {
                         </div>
                       </div>
                     </footer>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>

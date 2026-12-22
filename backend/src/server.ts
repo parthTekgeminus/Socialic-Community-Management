@@ -7,7 +7,9 @@ async function startServer(): Promise<void> {
 
   const app = createApp();
   const server = app.listen(CONFIG.PORT, () => {
-    console.log(`[SERVER] Socialic backend listening on http://localhost:${CONFIG.PORT}`);
+    console.log(
+      `[SERVER] Socialic backend listening on http://localhost:${CONFIG.PORT} (env=${CONFIG.NODE_ENV}, otpProvider=${CONFIG.OTP_PROVIDER})`,
+    );
   });
 
   const shutdown = async (signal: string) => {

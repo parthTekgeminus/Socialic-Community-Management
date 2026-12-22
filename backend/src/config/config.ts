@@ -32,6 +32,15 @@ loadEnvironment();
 
 const DEFAULT_DEV_JWT_SECRET = "dev-only-socialic-jwt-secret-change-in-prod";
 
+const OptionalSixDigitOtpSchema = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || /^\d{6}$/.test(value), {
+    message: "Must be a 6-digit numeric OTP",
+  })
+  .optional()
+  .default("");
+
 const EnvSchema = z
   .object({
     NODE_ENV: z
@@ -67,6 +76,8 @@ const EnvSchema = z
       .min(10)
       .max(300)
       .default(30),
+    DEV_OTP: OptionalSixDigitOtpSchema,
+    TEST_OTP: OptionalSixDigitOtpSchema,
 
     MSG91_AUTH_KEY: z.string().trim().optional().default(""),
     MSG91_WHATSAPP_INTEGRATED_NUMBER: z.string().trim().optional().default(""),
@@ -74,55 +85,48 @@ const EnvSchema = z
     MSG91_WHATSAPP_TEMPLATE_LANG: z.string().trim().default("en"),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === "production" && env.JWT_ACCESS_SECRET.length < 32) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["JWT_ACCESS_SECRET"],
-        message:
-          "JWT_ACCESS_SECRET must be at least 32 characters in production",
-      });
-    }
+    const fixedOtps = [
+      ["DEV_OTP", env.DEV_OTP],
+      ["TEST_OTP", env.TEST_OTP],
+    ] as const;
 
-    if (env.OTP_PROVIDER === "msg91_whatsapp") {
-      if (!env.MSG91_AUTH_KEY) {
+    for (const [key, value] of fixedOtps) {
+      if (!value) continue;
+
+      if (env.NODE_ENV === "production") {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["MSG91_AUTH_KEY"],
-          message:
-            "MSG91_AUTH_KEY is required when OTP_PROVIDER=msg91_whatsapp",
+          path: [key],
+          message: `${key} is forbidden when NODE_ENV=production`,
         });
       }
 
-      if (!env.MSG91_WHATSAPP_INTEGRATED_NUMBER) {
+      if (env.OTP_PROVIDER !== "dev") {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["MSG91_WHATSAPP_INTEGRATED_NUMBER"],
-          message:
-            "MSG91_WHATSAPP_INTEGRATED_NUMBER is required for WhatsApp OTP",
-        });
-      }
-
-      if (!env.MSG91_WHATSAPP_TEMPLATE_NAME) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["MSG91_WHATSAPP_TEMPLATE_NAME"],
-          message: "MSG91_WHATSAPP_TEMPLATE_NAME is required for WhatsApp OTP",
+          path: [key],
+          message: `${key} is only allowed when OTP_PROVIDER=dev`,
         });
       }
     }
   });
 
-const parsed = EnvSchema.safeParse(process.env);
-if (!parsed.success) {
-  throw new Error(
-    `Invalid backend environment configuration: ${parsed.error.message}`,
-  );
+export function parseBackendEnv(rawEnv: Record<string, string | undefined>) {
+  const parsed = EnvSchema.safeParse(rawEnv);
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid backend environment configuration: ${parsed.error.message}`,
+    );
+  }
+  return parsed.data;
 }
 
+const parsedData = parseBackendEnv(process.env);
+
 export const CONFIG = {
-  ...parsed.data,
-  JWT_ACCESS_SECRET: parsed.data.JWT_ACCESS_SECRET || DEFAULT_DEV_JWT_SECRET,
-  ALLOWED_ORIGINS: parsed.data.CORS_ORIGINS.split(",")
+  ...parsedData,
+  JWT_ACCESS_SECRET: parsedData.JWT_ACCESS_SECRET || DEFAULT_DEV_JWT_SECRET,
+  ALLOWED_ORIGINS: parsedData.CORS_ORIGINS.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
 } as const;
