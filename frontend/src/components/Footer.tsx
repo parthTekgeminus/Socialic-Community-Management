@@ -18,7 +18,7 @@ import { CommunityLogo } from "./CommunityLogo";
 const AUTH_PLATFORM = [
   { to: "/businesses", label: "Business directory" },
   { to: "/businesses/new", label: "List a business" },
-  { to: "/dashboard", label: "Member dashboard" },
+  { to: "/profile?tab=contacts", label: "Contacts" },
   { to: "/profile", label: "My profile" },
 ];
 
@@ -53,19 +53,19 @@ export function Footer() {
   };
 
   return (
-    <footer className="relative mt-16 overflow-hidden border-t border-line bg-surface">
+    <footer className="relative mt-10 overflow-hidden border-t border-line bg-surface">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-hero-glow opacity-60"
+        className="pointer-events-none absolute inset-0 bg-hero-glow opacity-50"
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5 }}
-          className="-mt-px grid gap-6 rounded-b-card bg-brand-gradient px-6 py-8 text-on-primary sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-10"
+          transition={{ duration: 0.45 }}
+          className="-mt-px grid gap-5 rounded-b-card bg-brand-gradient px-6 py-6 text-on-primary sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-8"
         >
           <div className="min-w-0">
             <h2 className="text-2xl sm:text-3xl">
@@ -84,7 +84,7 @@ export function Footer() {
           </Link>
         </motion.div>
 
-        <div className="grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="grid gap-8 py-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Link to="/" className="flex items-center gap-3">
               <CommunityLogo size={40} />

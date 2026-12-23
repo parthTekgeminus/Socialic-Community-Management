@@ -1,6 +1,6 @@
 import { RouterProvider } from "react-router/dom";
-import { Button } from "./components/ui/Button";
-import { Spinner } from "./components/ui/Spinner";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { router } from "./router";
 import { useTenantStore } from "./stores/useTenantStore";
 

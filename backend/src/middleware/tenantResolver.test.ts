@@ -79,7 +79,14 @@ describe("tenantResolver", () => {
 
     const payload = buildPublicTenantPayload(sampleCommunity);
     assert.equal(payload.communityId, "comm_jsgif_01");
+    assert.equal(payload.kind, "organization");
     assert.deepEqual(payload.dependencies.sso, { enabled: true });
     assert.equal("vectorConfig" in payload, false);
+
+    const personalPayload = buildPublicTenantPayload({
+      ...sampleCommunity,
+      kind: "individual",
+    });
+    assert.equal(personalPayload.kind, "individual");
   });
 });

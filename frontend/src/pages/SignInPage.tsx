@@ -10,9 +10,10 @@ import {
 } from "lucide-react";
 import { BRAND } from "../brand";
 import { CommunityLogo } from "../components/CommunityLogo";
-import { Button } from "../components/ui/Button";
-import { Spinner } from "../components/ui/Spinner";
-import { TextField } from "../components/ui/TextField";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 import { useAuthStore } from "../stores/useAuthStore";
 
 export function SignInPage() {
@@ -25,7 +26,7 @@ export function SignInPage() {
       ? from
       : redirectParam?.startsWith("/") && !redirectParam.startsWith("//")
         ? redirectParam
-        : "/dashboard";
+        : "/businesses";
 
   const {
     user,
@@ -130,36 +131,51 @@ export function SignInPage() {
                     Enter your mobile number. We'll send a 6-digit code to your
                     WhatsApp. New members get an account automatically.
                   </p>
-                  <div className="mt-6">
-                    <TextField
-                      label="Mobile number"
+                  <div className="mt-6 space-y-1.5">
+                    <Label htmlFor="signin-phone">
+                      Mobile number{" "}
+                      <span aria-hidden="true" className="text-danger">
+                        *
+                      </span>
+                    </Label>
+                    <p className="text-xs text-ink-muted">
+                      Indian numbers can skip +91.
+                    </p>
+                    <Input
+                      id="signin-phone"
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel"
                       placeholder="98000 00001"
                       required
+                      aria-invalid={error ? true : undefined}
                       value={phone}
                       onChange={(e) => {
                         setPhone(e.target.value);
                         clearError();
                       }}
-                      hint="Indian numbers can skip +91."
-                      {...(error ? { error } : {})}
                     />
+                    {error && (
+                      <p role="alert" className="text-xs text-danger">
+                        {error}
+                      </p>
+                    )}
                   </div>
                   <div className="mt-6">
                     <Button
                       type="submit"
-                      fullWidth
+                      className="w-full"
                       size="lg"
-                      loading={submitting}
                       disabled={submitting || phone.trim().length < 6}
                     >
                       {submitting ? (
-                        "Sending code…"
+                        <>
+                          <Spinner label="Sending code" />
+                          Sending code…
+                        </>
                       ) : (
                         <>
-                          Send code <ArrowRight aria-hidden="true" className="size-4" />
+                          Send code <ArrowRight aria-hidden="true" />
                         </>
                       )}
                     </Button>
@@ -195,31 +211,42 @@ export function SignInPage() {
                       </>
                     )}
                   </p>
-                  <div className="mt-6">
-                    <TextField
+                  <div className="mt-6 space-y-1.5">
+                    <Label htmlFor="signin-otp">
+                      6-digit code{" "}
+                      <span aria-hidden="true" className="text-danger">
+                        *
+                      </span>
+                    </Label>
+                    <Input
+                      id="signin-otp"
                       ref={otpRef}
-                      label="6-digit code"
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       maxLength={6}
                       required
+                      aria-invalid={error ? true : undefined}
                       value={otp}
-                      className="text-center text-2xl tracking-[0.5em]"
+                      className="h-12 text-center text-2xl tracking-[0.5em]"
                       onChange={(e) => {
                         setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
                         clearError();
                       }}
-                      {...(error ? { error } : {})}
                     />
+                    {error && (
+                      <p role="alert" className="text-xs text-danger">
+                        {error}
+                      </p>
+                    )}
                   </div>
                   <div className="mt-6 space-y-3">
                     <Button
                       type="submit"
-                      fullWidth
+                      className="w-full"
                       size="lg"
-                      loading={submitting}
                       disabled={submitting || otp.length !== 6}
                     >
+                      {submitting && <Spinner label="Checking" />}
                       {submitting ? "Checking…" : "Verify and sign in"}
                     </Button>
                     <div className="flex items-center justify-between text-sm">

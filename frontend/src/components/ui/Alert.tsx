@@ -1,29 +1,68 @@
-import type { ReactNode } from "react";
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/utils";
 
-type Tone = "error" | "info" | "success";
+const alertVariants = cva(
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-field border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+  {
+    variants: {
+      variant: {
+        default: "border-line bg-surface text-ink",
+        info: "border-info/35 bg-info-soft text-ink [&>svg]:text-info",
+        success:
+          "border-success/35 bg-success-soft text-ink [&>svg]:text-success",
+        destructive:
+          "border-danger/35 bg-danger-soft text-ink [&>svg]:text-danger",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
 
-const TONES: Record<Tone, string> = {
-  error: "border-danger bg-danger-soft",
-  info: "border-info bg-info-soft",
-  success: "border-success bg-success-soft",
-};
-
-export function Alert({
-  tone = "info",
-  title,
-  children,
-}: {
-  tone?: Tone;
-  title?: string;
-  children: ReactNode;
-}) {
+function Alert({
+  className,
+  variant = "default",
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
   return (
     <div
-      role={tone === "error" ? "alert" : "status"}
-      className={`rounded-field border-l-4 px-4 py-3 text-sm text-ink ${TONES[tone]}`}
-    >
-      {title && <p className="font-semibold">{title}</p>}
-      <div>{children}</div>
-    </div>
+      data-slot="alert"
+      role={variant === "destructive" ? "alert" : "status"}
+      className={cn(alertVariants({ variant }), className)}
+      {...props}
+    />
   );
 }
+
+function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-title"
+      className={cn(
+        "col-start-2 line-clamp-1 min-h-4 font-semibold tracking-tight text-ink",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function AlertDescription({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-description"
+      className={cn(
+        "col-start-2 grid justify-items-start gap-1 text-sm text-ink-muted [&_p]:leading-relaxed",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export { Alert, AlertTitle, AlertDescription };

@@ -2,12 +2,25 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import {
   BusinessModel,
+  type BusinessClaimStatus,
+  type BusinessListedVia,
   type BusinessPublicationStatus,
   type IBusiness,
 } from "../models/business.model";
 import type { ICommunity } from "../models/community.model";
+import { ContactModel } from "../models/contact.model";
 import { UserModel, type IUser } from "../models/user.model";
-import { scopeByTenant } from "../repositories/tenant-scope";
+import { scopeByOwner, scopeByTenant } from "../repositories/tenant-scope";
+import {
+  normalizePhoneE164,
+  requestOtpChallenge,
+  verifyOtpAndIssueSession,
+  type AuthSessionBundle,
+} from "./auth.service";
+import {
+  sendListingConsentNotice,
+  type ConsentNoticeResult,
+} from "./otp-provider.service";
 import { validateTenantCustomFields } from "./profile.service";
 import { AppError } from "../utils/errors";
 
@@ -61,13 +74,37 @@ export const CreateBusinessSchema = z.object({
 
 export const UpdateBusinessSchema = CreateBusinessSchema.partial();
 
+export const CreateBusinessOnBehalfSchema = CreateBusinessSchema.extend({
+  listedVia: z
+    .enum(["community_admin", "phonebook_import"])
+    .default("community_admin"),
+  referredByUid: z.string().trim().min(1).max(120).optional(),
+  linkedContactId: z.string().trim().min(1).max(120).optional(),
+});
+
+export const VerifyClaimSchema = z.object({
+  challengeId: z.string().trim().min(1, "Challenge ID is required"),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "OTP must be a 6-digit code"),
+});
+
 export type CreateBusinessInput = z.infer<typeof CreateBusinessSchema>;
+export type CreateBusinessOnBehalfInput = z.infer<
+  typeof CreateBusinessOnBehalfSchema
+>;
 export type UpdateBusinessInput = z.infer<typeof UpdateBusinessSchema>;
 
 export interface PublicBusinessDto {
   businessId: string;
   communityId: string;
-  ownerUid: string;
+  ownerUid?: string;
+  listedByUid?: string;
+  listedVia: BusinessListedVia;
+  referredByUid?: string;
+  claimStatus: BusinessClaimStatus;
+  claimedAt?: Date;
   isVerified: boolean;
   publicationStatus: BusinessPublicationStatus;
   businessName: string;
@@ -90,20 +127,50 @@ export interface PublicBusinessDto {
   updatedAt?: Date;
 }
 
+function getBusinessViewerAccess(
+  business: IBusiness,
+  viewer?: { uid: string; role: IUser["role"] },
+) {
+  const claimStatus: BusinessClaimStatus = business.claimStatus ?? "claimed";
+  const isAdmin =
+    viewer?.role === "community_admin" || viewer?.role === "super_admin";
+  const isOwner = Boolean(
+    viewer && business.ownerUid && viewer.uid === business.ownerUid,
+  );
+  const isLister = Boolean(
+    viewer &&
+      claimStatus === "unclaimed" &&
+      business.listedByUid &&
+      viewer.uid === business.listedByUid,
+  );
+
+  return {
+    claimStatus,
+    isUnclaimed: claimStatus === "unclaimed",
+    isOwnerOrAdmin: isOwner || isAdmin,
+    canViewPrivateContact: isOwner || isAdmin || isLister,
+  };
+}
+
 export function sanitizeBusinessForViewer(
   business: IBusiness,
   viewer?: { uid: string; role: IUser["role"] },
 ): PublicBusinessDto {
-  const isOwnerOrAdmin =
-    Boolean(viewer) &&
-    (viewer?.uid === business.ownerUid ||
-      viewer?.role === "community_admin" ||
-      viewer?.role === "super_admin");
+  const { claimStatus, isUnclaimed, canViewPrivateContact } =
+    getBusinessViewerAccess(business, viewer);
+  const showDirectContact = canViewPrivateContact || !isUnclaimed;
+  const showOwnerContact =
+    canViewPrivateContact || (!isUnclaimed && !business.hideOwnerInfo);
 
   return {
     businessId: business.businessId,
     communityId: business.communityId,
     ownerUid: business.ownerUid,
+    listedByUid: business.listedByUid,
+    listedVia: business.listedVia ?? "self",
+    referredByUid: business.referredByUid,
+    claimStatus,
+    claimedAt: business.claimedAt,
     isVerified: business.isVerified,
     publicationStatus: business.publicationStatus ?? "published",
     businessName: business.businessName,
@@ -117,12 +184,9 @@ export function sanitizeBusinessForViewer(
     specialities: business.specialities,
     keywords: business.keywords,
     hideOwnerInfo: business.hideOwnerInfo,
-    ownerContact:
-      !business.hideOwnerInfo || isOwnerOrAdmin
-        ? business.ownerContact
-        : undefined,
-    phones: business.phones,
-    emails: business.emails,
+    ownerContact: showOwnerContact ? business.ownerContact : undefined,
+    phones: showDirectContact ? business.phones : [],
+    emails: showDirectContact ? business.emails : [],
     addresses: business.addresses,
     customFields: business.customFields,
     createdAt: business.createdAt,
@@ -225,11 +289,7 @@ export async function getBusinessById(params: {
   }
 
   const status = doc.publicationStatus ?? "published";
-  const isOwnerOrAdmin =
-    Boolean(params.viewer) &&
-    (params.viewer?.uid === doc.ownerUid ||
-      params.viewer?.role === "community_admin" ||
-      params.viewer?.role === "super_admin");
+  const { isOwnerOrAdmin } = getBusinessViewerAccess(doc, params.viewer);
 
   if (status === "pending_review" && !isOwnerOrAdmin) {
     throw new AppError(404, "BUSINESS_NOT_FOUND", "Business listing not found");
@@ -257,6 +317,10 @@ export async function createBusiness(params: {
     businessId: `biz_${crypto.randomUUID()}`,
     communityId: tenant.communityId,
     ownerUid,
+    listedByUid: ownerUid,
+    listedVia: "self",
+    claimStatus: "claimed",
+    claimedAt: new Date(),
     isVerified: false,
     publicationStatus,
     businessName: input.businessName,
@@ -308,8 +372,9 @@ export function assertCanManageBusiness(
     throw new AppError(404, "BUSINESS_NOT_FOUND", "Business listing not found");
   }
 
+  const isOwner = Boolean(existing.ownerUid && existing.ownerUid === actorUid);
   const isPrivileged =
-    existing.ownerUid === actorUid ||
+    isOwner ||
     actorRole === "community_admin" ||
     actorRole === "super_admin";
 
@@ -471,6 +536,10 @@ export async function deleteBusiness(params: {
     scopeByTenant(tenant.communityId, { businessId }),
   ).exec();
 
+  if (!existing.ownerUid) {
+    return { deleted: true, remainingCount: 0 };
+  }
+
   const remainingCount = await BusinessModel.countDocuments(
     scopeByTenant(tenant.communityId, { ownerUid: existing.ownerUid }),
   ).exec();
@@ -483,4 +552,257 @@ export async function deleteBusiness(params: {
   }
 
   return { deleted: true, remainingCount };
+}
+
+/** Masks a normalized E.164 phone for unauthenticated claim responses (DPDP). */
+export function maskPhoneNumber(phoneE164: string): string {
+  const digits = phoneE164.replace(/\D/g, "");
+  if (digits.length <= 4) return "••••";
+  const last4 = digits.slice(-4);
+  const countryHint =
+    phoneE164.startsWith("+91") && digits.length >= 12 ? "+91" : "+";
+  const maskedCount = Math.max(4, digits.length - last4.length - (countryHint === "+91" ? 2 : 0));
+  return `${countryHint}${"•".repeat(maskedCount)}${last4}`;
+}
+
+export function assertBusinessIsClaimable(existing: IBusiness | null): string {
+  if (!existing) {
+    throw new AppError(404, "BUSINESS_NOT_FOUND", "Business listing not found");
+  }
+
+  const claimStatus = existing.claimStatus ?? "claimed";
+  if (claimStatus !== "unclaimed" || existing.ownerUid) {
+    throw new AppError(
+      409,
+      "BUSINESS_ALREADY_CLAIMED",
+      "This business listing has already been claimed",
+    );
+  }
+
+  const rawPhone = existing.ownerContact?.phone?.trim();
+  if (!rawPhone) {
+    throw new AppError(
+      400,
+      "CLAIM_PHONE_MISSING",
+      "This listing does not have a claimable phone number",
+    );
+  }
+
+  try {
+    return normalizePhoneE164(rawPhone);
+  } catch {
+    throw new AppError(
+      400,
+      "CLAIM_PHONE_INVALID",
+      "The phone number on this listing is not valid for OTP verification",
+    );
+  }
+}
+
+export async function createBusinessOnBehalf(params: {
+  tenant: ICommunity;
+  actorUid: string;
+  actorRole: IUser["role"];
+  input: CreateBusinessOnBehalfInput;
+}): Promise<{ business: PublicBusinessDto; consentNotice: ConsentNoticeResult }> {
+  const { tenant, actorUid, actorRole, input } = params;
+  const normalizedPhone = normalizePhoneE164(input.ownerContact.phone);
+  const validatedCustomFields = validateTenantCustomFields(
+    tenant.dataSchemas.businessFields,
+    input.customFields,
+  );
+
+  if (input.linkedContactId) {
+    const contact = await ContactModel.findOne(
+      scopeByOwner(tenant.communityId, actorUid, {
+        contactId: input.linkedContactId,
+      }),
+    )
+      .lean<{ linkedBusinessId?: string }>()
+      .exec();
+
+    if (!contact) {
+      throw new AppError(404, "CONTACT_NOT_FOUND", "Contact not found");
+    }
+    if (contact.linkedBusinessId) {
+      throw new AppError(
+        409,
+        "CONTACT_ALREADY_LINKED",
+        "This contact is already linked to a business listing",
+      );
+    }
+  }
+
+  const created = await BusinessModel.create({
+    businessId: `biz_${crypto.randomUUID()}`,
+    communityId: tenant.communityId,
+    // Leave ownerUid unset until the owner verifies via OTP claim flow.
+    listedByUid: actorUid,
+    listedVia: input.listedVia,
+    referredByUid: input.referredByUid || undefined,
+    claimStatus: "unclaimed",
+    isVerified: false,
+    publicationStatus: "published",
+    businessName: input.businessName,
+    category: input.category,
+    subCategory: input.subCategory || undefined,
+    entityType: input.entityType,
+    tagline: input.tagline || undefined,
+    description: input.description || undefined,
+    websiteUrl: input.websiteUrl || undefined,
+    specialities: input.specialities,
+    keywords: input.keywords,
+    hideOwnerInfo: input.hideOwnerInfo,
+    ownerContact: {
+      name: input.ownerContact.name,
+      phone: normalizedPhone,
+      email: input.ownerContact.email
+        ? input.ownerContact.email.toLowerCase()
+        : undefined,
+    },
+    phones: input.phones,
+    emails: input.emails.map((e) => e.toLowerCase()),
+    addresses: input.addresses.map((addr) => ({
+      ...addr,
+      googleMapsUrl: addr.googleMapsUrl || undefined,
+    })),
+    customFields: validatedCustomFields,
+  });
+
+  if (input.linkedContactId) {
+    await ContactModel.updateOne(
+      scopeByOwner(tenant.communityId, actorUid, {
+        contactId: input.linkedContactId,
+      }),
+      {
+        $set: {
+          linkedBusinessId: created.businessId,
+          isExternalBusiness: false,
+        },
+      },
+    ).exec();
+  }
+
+  let consentNotice: ConsentNoticeResult = {
+    sent: false,
+    provider: "msg91_whatsapp",
+  };
+  try {
+    consentNotice = await sendListingConsentNotice({
+      phoneE164: normalizedPhone,
+      businessName: created.businessName,
+      communityName: tenant.branding.name,
+      businessId: created.businessId,
+    });
+  } catch (err) {
+    console.warn("[OTP:CONSENT_NOTICE] Failed to send notice:", err);
+  }
+
+  return {
+    business: sanitizeBusinessForViewer(created.toObject(), {
+      uid: actorUid,
+      role: actorRole,
+    }),
+    consentNotice,
+  };
+}
+
+export async function requestBusinessClaimOtp(params: {
+  tenant: ICommunity;
+  businessId: string;
+}): Promise<{
+  challengeId: string;
+  expiresAt: Date;
+  provider: string;
+  maskedPhone: string;
+}> {
+  const { tenant, businessId } = params;
+  const doc = await BusinessModel.findOne(
+    scopeByTenant(tenant.communityId, { businessId }),
+  )
+    .lean<IBusiness>()
+    .exec();
+
+  const listedPhone = assertBusinessIsClaimable(doc);
+  const challenge = await requestOtpChallenge({
+    communityId: tenant.communityId,
+    communityName: tenant.branding.name,
+    rawPhone: listedPhone,
+  });
+
+  return {
+    challengeId: challenge.challengeId,
+    expiresAt: challenge.expiresAt,
+    provider: challenge.provider,
+    maskedPhone: maskPhoneNumber(challenge.phone),
+  };
+}
+
+export async function verifyBusinessClaimOtp(params: {
+  tenant: ICommunity;
+  businessId: string;
+  challengeId: string;
+  otp: string;
+  userAgent?: string;
+  ipAddress?: string;
+}): Promise<{
+  business: PublicBusinessDto;
+  session: AuthSessionBundle;
+}> {
+  const { tenant, businessId, challengeId, otp, userAgent, ipAddress } = params;
+  const doc = await BusinessModel.findOne(
+    scopeByTenant(tenant.communityId, { businessId }),
+  )
+    .lean<IBusiness>()
+    .exec();
+
+  const listedPhone = assertBusinessIsClaimable(doc);
+
+  // Always verify against the listing's stored phone — never trust a client phone.
+  const session = await verifyOtpAndIssueSession({
+    communityId: tenant.communityId,
+    challengeId,
+    rawPhone: listedPhone,
+    otp,
+    userAgent,
+    ipAddress,
+  });
+
+  const claimed = await BusinessModel.findOneAndUpdate(
+    scopeByTenant(tenant.communityId, {
+      businessId,
+      claimStatus: "unclaimed",
+    }),
+    {
+      $set: {
+        ownerUid: session.user.uid,
+        claimStatus: "claimed",
+        claimedAt: new Date(),
+      },
+    },
+    { returnDocument: "after" },
+  )
+    .lean<IBusiness>()
+    .exec();
+
+  if (!claimed) {
+    throw new AppError(
+      409,
+      "BUSINESS_ALREADY_CLAIMED",
+      "This business listing has already been claimed",
+    );
+  }
+
+  await UserModel.updateOne(
+    scopeByTenant(tenant.communityId, { uid: session.user.uid }),
+    { $set: { isBusinessSubmitted: true } },
+  ).exec();
+
+  return {
+    business: sanitizeBusinessForViewer(claimed, {
+      uid: session.user.uid,
+      role: session.user.role,
+    }),
+    session,
+  };
 }

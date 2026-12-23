@@ -1,10 +1,20 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import {
+  AlertCircle,
   Building2,
   ContactRound,
   MapPin,
   type LucideIcon,
 } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { getApiErrorMessage } from "../services/apiClient";
 import {
   fetchTenantTaxonomies,
@@ -18,10 +28,9 @@ import {
 } from "../utils/businessForm";
 import { validateCustomFields } from "../utils/customFields";
 import { CustomFieldsEditor } from "./CustomFieldsEditor";
-import { Alert } from "./ui/Alert";
-import { Button, ButtonLink } from "./ui/Button";
-import { Spinner } from "./ui/Spinner";
-import { TextField } from "./ui/TextField";
+
+const selectClassName =
+  "flex h-10 w-full rounded-field border border-input bg-surface px-3.5 py-2 text-sm text-ink shadow-xs transition-[color,box-shadow,border-color] outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-60";
 
 function FormSectionHeading({
   id,
@@ -35,15 +44,15 @@ function FormSectionHeading({
   description: string;
 }) {
   return (
-    <div className="mb-5 flex items-start gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-link">
-        <Icon aria-hidden="true" className="size-5" />
+    <div className="mb-4 flex items-start gap-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-link">
+        <Icon aria-hidden="true" className="size-4" />
       </span>
       <div>
-        <h2 id={id} className="text-xl text-ink">
+        <h2 id={id} className="text-lg font-bold text-ink">
           {title}
         </h2>
-        <p className="mt-1 text-sm text-ink-muted">{description}</p>
+        <p className="text-xs text-ink-muted">{description}</p>
       </div>
     </div>
   );
@@ -59,16 +68,17 @@ interface BusinessFormProps {
   onSubmit: (values: BusinessFormValues) => Promise<void>;
 }
 
-/** Shared create/edit business listing form with community taxonomies and custom fields. */
+/** Shared create/edit business listing form built with shadcn/ui inputs & labels. */
 export function BusinessForm({
   initialValues,
   submitLabel,
   savingLabel,
-  cancelTo = "/dashboard",
-  cancelLabel = "Back to dashboard",
+  cancelTo = "/businesses",
+  cancelLabel = "Back to directory",
   errorTitle = "We couldn’t save this listing",
   onSubmit,
 }: BusinessFormProps) {
+  const pfx = useId();
   const tenant = useTenantStore((store) => store.tenant);
   const businessFields = tenant?.dataSchemas.businessFields ?? [];
 
@@ -168,19 +178,19 @@ export function BusinessForm({
   return (
     <>
       {error && (
-        <div className="mb-6">
-          <Alert tone="error" title={errorTitle}>
-            {error}
-          </Alert>
-        </div>
+        <Alert variant="destructive" className="mb-5">
+          <AlertCircle aria-hidden="true" />
+          <AlertTitle>{errorTitle}</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       {taxonomyError && (
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex-1">
-            <Alert tone="error" title="Business options didn’t load">
-              {taxonomyError}
-            </Alert>
-          </div>
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Alert variant="destructive" className="flex-1">
+            <AlertCircle aria-hidden="true" />
+            <AlertTitle>Business options didn't load</AlertTitle>
+            <AlertDescription>{taxonomyError}</AlertDescription>
+          </Alert>
           <Button
             variant="outline"
             onClick={() => {
@@ -194,44 +204,50 @@ export function BusinessForm({
       )}
 
       {loadingTaxonomies ? (
-        <p className="flex items-center gap-3 py-8 text-ink-muted">
+        <p className="flex items-center gap-3 py-8 text-sm text-ink-muted">
           <Spinner label="Loading business options" />
           Loading community categories…
         </p>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-8">
-          <section aria-labelledby="business-basics-heading">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <section aria-labelledby={`${pfx}-basics`}>
             <FormSectionHeading
-              id="business-basics-heading"
+              id={`${pfx}-basics`}
               icon={Building2}
               title="Business details"
               description="Choose the closest match. You can refine your listing later."
             />
-            <div className="grid gap-5 sm:grid-cols-2">
-              <TextField
-                label="Business name"
-                name="businessName"
-                autoComplete="organization"
-                required
-                minLength={2}
-                maxLength={160}
-                value={form.businessName}
-                onChange={(event) =>
-                  setField("businessName", event.target.value)
-                }
-              />
-              <div>
-                <label
-                  htmlFor="business-category"
-                  className="block text-sm font-semibold text-ink"
-                >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-biz-name`}>
+                  Business name{" "}
+                  <span className="text-danger" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
+                <Input
+                  id={`${pfx}-biz-name`}
+                  name="businessName"
+                  autoComplete="organization"
+                  required
+                  minLength={2}
+                  maxLength={160}
+                  value={form.businessName}
+                  onChange={(event) =>
+                    setField("businessName", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-category`}>
                   Category{" "}
                   <span className="text-danger" aria-hidden="true">
                     *
                   </span>
-                </label>
+                </Label>
                 <select
-                  id="business-category"
+                  id={`${pfx}-category`}
                   name="category"
                   required
                   disabled={categories.length === 0}
@@ -244,7 +260,7 @@ export function BusinessForm({
                       subCategory: "",
                     }));
                   }}
-                  className="mt-1.5 w-full rounded-field border border-line bg-surface px-3.5 py-2.5 text-base text-ink disabled:opacity-60"
+                  className={selectClassName}
                 >
                   <option value="">Choose a category</option>
                   {categories.map((category) => (
@@ -254,22 +270,18 @@ export function BusinessForm({
                   ))}
                 </select>
               </div>
+
               {Boolean(selectedCategory?.subCategories.length) && (
-                <div>
-                  <label
-                    htmlFor="business-subcategory"
-                    className="block text-sm font-semibold text-ink"
-                  >
-                    Specialty
-                  </label>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${pfx}-subcat`}>Specialty</Label>
                   <select
-                    id="business-subcategory"
+                    id={`${pfx}-subcat`}
                     name="subCategory"
                     value={form.subCategory}
                     onChange={(event) =>
                       setField("subCategory", event.target.value)
                     }
-                    className="mt-1.5 w-full rounded-field border border-line bg-surface px-3.5 py-2.5 text-base text-ink"
+                    className={selectClassName}
                   >
                     <option value="">Choose a specialty (optional)</option>
                     {selectedCategory?.subCategories.map((subCategory) => (
@@ -280,18 +292,16 @@ export function BusinessForm({
                   </select>
                 </div>
               )}
-              <div>
-                <label
-                  htmlFor="business-entity-type"
-                  className="block text-sm font-semibold text-ink"
-                >
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-entity`}>
                   Business type{" "}
                   <span className="text-danger" aria-hidden="true">
                     *
                   </span>
-                </label>
+                </Label>
                 <select
-                  id="business-entity-type"
+                  id={`${pfx}-entity`}
                   name="entityType"
                   required
                   disabled={entityTypes.length === 0}
@@ -299,7 +309,7 @@ export function BusinessForm({
                   onChange={(event) =>
                     setField("entityType", event.target.value)
                   }
-                  className="mt-1.5 w-full rounded-field border border-line bg-surface px-3.5 py-2.5 text-base text-ink disabled:opacity-60"
+                  className={selectClassName}
                 >
                   <option value="">Choose a business type</option>
                   {entityTypes.map((group) => (
@@ -313,80 +323,100 @@ export function BusinessForm({
                   ))}
                 </select>
               </div>
-              <TextField
-                label="Short introduction"
-                name="tagline"
-                maxLength={200}
-                value={form.tagline}
-                onChange={(event) => setField("tagline", event.target.value)}
-              />
-              <TextField
-                label="Website"
-                name="websiteUrl"
-                type="url"
-                inputMode="url"
-                placeholder="https://example.com"
-                value={form.websiteUrl}
-                onChange={(event) =>
-                  setField("websiteUrl", event.target.value)
-                }
-              />
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="business-description"
-                  className="block text-sm font-semibold text-ink"
-                >
-                  What do you offer?
-                </label>
-                <textarea
-                  id="business-description"
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-tagline`}>Short introduction</Label>
+                <Input
+                  id={`${pfx}-tagline`}
+                  name="tagline"
+                  maxLength={200}
+                  value={form.tagline}
+                  onChange={(event) => setField("tagline", event.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-web`}>Website</Label>
+                <Input
+                  id={`${pfx}-web`}
+                  name="websiteUrl"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://example.com"
+                  value={form.websiteUrl}
+                  onChange={(event) =>
+                    setField("websiteUrl", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor={`${pfx}-desc`}>What do you offer?</Label>
+                <Textarea
+                  id={`${pfx}-desc`}
                   name="description"
-                  rows={4}
+                  rows={3}
                   maxLength={2000}
                   value={form.description}
                   onChange={(event) =>
                     setField("description", event.target.value)
                   }
-                  className="mt-1.5 w-full rounded-field border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted/70"
                   placeholder="Describe your products or services."
                 />
-                <p className="mt-1 text-right text-xs text-ink-muted">
+                <p className="text-right text-xs text-ink-muted">
                   {form.description.length}/2000
                 </p>
               </div>
-              <TextField
-                label="Specialities"
-                name="specialities"
-                hint="Separate entries with commas."
-                value={form.specialities}
-                onChange={(event) =>
-                  setField("specialities", event.target.value)
-                }
-              />
-              <TextField
-                label="Search keywords"
-                name="keywords"
-                hint="Help members find you. Separate entries with commas."
-                value={form.keywords}
-                onChange={(event) => setField("keywords", event.target.value)}
-              />
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-specs`}>Specialities</Label>
+                <Input
+                  id={`${pfx}-specs`}
+                  name="specialities"
+                  value={form.specialities}
+                  onChange={(event) =>
+                    setField("specialities", event.target.value)
+                  }
+                />
+                <p className="text-xs text-ink-muted">
+                  Separate entries with commas.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-keywords`}>Search keywords</Label>
+                <Input
+                  id={`${pfx}-keywords`}
+                  name="keywords"
+                  value={form.keywords}
+                  onChange={(event) => setField("keywords", event.target.value)}
+                />
+                <p className="text-xs text-ink-muted">
+                  Help members find you. Separate with commas.
+                </p>
+              </div>
             </div>
           </section>
 
-          <section
-            aria-labelledby="business-address-heading"
-            className="border-t border-line pt-7"
-          >
+          <Separator />
+
+          <section aria-labelledby={`${pfx}-address`}>
             <FormSectionHeading
-              id="business-address-heading"
+              id={`${pfx}-address`}
               icon={MapPin}
               title="Business address"
               description="Add the primary location members can visit."
             />
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <TextField
-                  label="Address line 1"
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor={`${pfx}-addr1`}>
+                  Address line 1{" "}
+                  <span className="text-danger" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
+                <Input
+                  id={`${pfx}-addr1`}
                   name="addressLine1"
                   autoComplete="address-line1"
                   required
@@ -397,9 +427,11 @@ export function BusinessForm({
                   }
                 />
               </div>
-              <div className="sm:col-span-2">
-                <TextField
-                  label="Address line 2"
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor={`${pfx}-addr2`}>Address line 2</Label>
+                <Input
+                  id={`${pfx}-addr2`}
                   name="addressLine2"
                   autoComplete="address-line2"
                   maxLength={200}
@@ -409,91 +441,150 @@ export function BusinessForm({
                   }
                 />
               </div>
-              <TextField
-                label="City"
-                name="city"
-                autoComplete="address-level2"
-                required
-                maxLength={80}
-                value={form.city}
-                onChange={(event) => setField("city", event.target.value)}
-              />
-              <TextField
-                label="State or region"
-                name="state"
-                autoComplete="address-level1"
-                required
-                maxLength={80}
-                value={form.state}
-                onChange={(event) => setField("state", event.target.value)}
-              />
-              <TextField
-                label="Country"
-                name="country"
-                autoComplete="country-name"
-                required
-                maxLength={80}
-                value={form.country}
-                onChange={(event) => setField("country", event.target.value)}
-              />
-              <TextField
-                label="Postal code"
-                name="pin"
-                autoComplete="postal-code"
-                required
-                minLength={2}
-                maxLength={20}
-                value={form.pin}
-                onChange={(event) => setField("pin", event.target.value)}
-              />
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-city`}>
+                  City{" "}
+                  <span className="text-danger" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
+                <Input
+                  id={`${pfx}-city`}
+                  name="city"
+                  autoComplete="address-level2"
+                  required
+                  maxLength={80}
+                  value={form.city}
+                  onChange={(event) => setField("city", event.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-state`}>
+                  State or region{" "}
+                  <span className="text-danger" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
+                <Input
+                  id={`${pfx}-state`}
+                  name="state"
+                  autoComplete="address-level1"
+                  required
+                  maxLength={80}
+                  value={form.state}
+                  onChange={(event) => setField("state", event.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-country`}>
+                  Country{" "}
+                  <span className="text-danger" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
+                <Input
+                  id={`${pfx}-country`}
+                  name="country"
+                  autoComplete="country-name"
+                  required
+                  maxLength={80}
+                  value={form.country}
+                  onChange={(event) => setField("country", event.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-pin`}>
+                  Postal code{" "}
+                  <span className="text-danger" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
+                <Input
+                  id={`${pfx}-pin`}
+                  name="pin"
+                  autoComplete="postal-code"
+                  required
+                  minLength={2}
+                  maxLength={20}
+                  value={form.pin}
+                  onChange={(event) => setField("pin", event.target.value)}
+                />
+              </div>
             </div>
           </section>
 
-          <section
-            aria-labelledby="business-contact-heading"
-            className="border-t border-line pt-7"
-          >
+          <Separator />
+
+          <section aria-labelledby={`${pfx}-contact`}>
             <FormSectionHeading
-              id="business-contact-heading"
+              id={`${pfx}-contact`}
               icon={ContactRound}
               title="Contact and privacy"
               description="Choose what other members can see on the listing."
             />
-            <div className="grid gap-5 sm:grid-cols-2">
-              <TextField
-                label="Contact name"
-                name="ownerName"
-                autoComplete="name"
-                required
-                minLength={1}
-                maxLength={120}
-                value={form.ownerName}
-                onChange={(event) => setField("ownerName", event.target.value)}
-              />
-              <TextField
-                label="Contact phone"
-                name="ownerPhone"
-                type="tel"
-                autoComplete="tel"
-                required
-                minLength={5}
-                maxLength={24}
-                value={form.ownerPhone}
-                onChange={(event) =>
-                  setField("ownerPhone", event.target.value)
-                }
-              />
-              <TextField
-                label="Contact email"
-                name="ownerEmail"
-                type="email"
-                autoComplete="email"
-                maxLength={254}
-                value={form.ownerEmail}
-                onChange={(event) =>
-                  setField("ownerEmail", event.target.value)
-                }
-              />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-owner-name`}>
+                  Contact name{" "}
+                  <span className="text-danger" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
+                <Input
+                  id={`${pfx}-owner-name`}
+                  name="ownerName"
+                  autoComplete="name"
+                  required
+                  minLength={1}
+                  maxLength={120}
+                  value={form.ownerName}
+                  onChange={(event) =>
+                    setField("ownerName", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-owner-phone`}>
+                  Contact phone{" "}
+                  <span className="text-danger" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
+                <Input
+                  id={`${pfx}-owner-phone`}
+                  name="ownerPhone"
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  minLength={5}
+                  maxLength={24}
+                  value={form.ownerPhone}
+                  onChange={(event) =>
+                    setField("ownerPhone", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${pfx}-owner-email`}>Contact email</Label>
+                <Input
+                  id={`${pfx}-owner-email`}
+                  name="ownerEmail"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  value={form.ownerEmail}
+                  onChange={(event) =>
+                    setField("ownerEmail", event.target.value)
+                  }
+                />
+              </div>
+
               <label className="flex items-start gap-3 sm:col-span-2">
                 <input
                   type="checkbox"
@@ -504,10 +595,10 @@ export function BusinessForm({
                   className="mt-1 size-4 accent-primary"
                 />
                 <span>
-                  <span className="font-semibold text-ink">
+                  <span className="block text-sm font-semibold text-ink">
                     Hide my contact details from the public listing
                   </span>
-                  <span className="mt-1 block text-sm text-ink-muted">
+                  <span className="block text-xs text-ink-muted">
                     You and community admins can still see them.
                   </span>
                 </span>
@@ -516,7 +607,8 @@ export function BusinessForm({
           </section>
 
           {businessFields.length > 0 && (
-            <div className="border-t border-line pt-7">
+            <>
+              <Separator />
               <CustomFieldsEditor
                 fields={businessFields}
                 values={form.customFields}
@@ -524,19 +616,24 @@ export function BusinessForm({
                 title="Additional business details"
                 description="Extra listing fields requested by this community."
               />
-            </div>
+            </>
           )}
 
-          <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:justify-between">
-            <ButtonLink to={cancelTo} variant="ghost">
+          <Separator />
+
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+            <Link
+              to={cancelTo}
+              className={cn(buttonVariants({ variant: "ghost" }))}
+            >
               {cancelLabel}
-            </ButtonLink>
+            </Link>
             <Button
               type="submit"
               size="lg"
-              loading={saving}
-              disabled={loadingTaxonomies || Boolean(taxonomyError)}
+              disabled={saving || loadingTaxonomies || Boolean(taxonomyError)}
             >
+              {saving && <Spinner label="Saving" />}
               {saving ? savingLabel : submitLabel}
             </Button>
           </div>

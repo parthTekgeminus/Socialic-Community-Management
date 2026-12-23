@@ -1,3 +1,4 @@
+import type { AuthSessionResponse } from "../types/auth";
 import { requestJson } from "./apiClient";
 
 export interface BusinessAddressInput {
@@ -37,6 +38,38 @@ export interface CreateBusinessInput {
 export type UpdateBusinessInput = Partial<CreateBusinessInput>;
 
 export type PublicationStatus = "pending_review" | "published";
+export type BusinessListedVia =
+  | "self"
+  | "community_admin"
+  | "phonebook_import";
+export type BusinessClaimStatus = "claimed" | "unclaimed";
+
+export interface ConsentNoticeResult {
+  sent: boolean;
+  provider: string;
+}
+
+export interface CreateBusinessOnBehalfInput extends CreateBusinessInput {
+  listedVia: "community_admin" | "phonebook_import";
+  referredByUid?: string;
+  linkedContactId?: string;
+}
+
+export interface CreateBusinessOnBehalfResponse {
+  business: BusinessDirectoryItem;
+  consentNotice: ConsentNoticeResult;
+}
+
+export interface ClaimOtpRequestResponse {
+  challengeId: string;
+  expiresAt: string;
+  provider: string;
+  maskedPhone: string;
+}
+
+export interface ClaimOtpVerifyResponse extends AuthSessionResponse {
+  business: BusinessDirectoryItem;
+}
 
 export interface CreatedBusiness {
   businessId: string;
@@ -65,7 +98,12 @@ export interface BusinessPhoneEntry {
 
 export interface BusinessDirectoryItem {
   businessId: string;
-  ownerUid: string;
+  ownerUid?: string;
+  listedByUid?: string;
+  listedVia?: BusinessListedVia;
+  referredByUid?: string;
+  claimStatus?: BusinessClaimStatus;
+  claimedAt?: string;
   businessName: string;
   category: string;
   subCategory?: string;
@@ -121,6 +159,51 @@ export async function createBusiness(
     },
   );
   return response.business;
+}
+
+export async function createBusinessOnBehalf(
+  accessToken: string,
+  input: CreateBusinessOnBehalfInput,
+  signal?: AbortSignal,
+): Promise<CreateBusinessOnBehalfResponse> {
+  return requestJson<CreateBusinessOnBehalfResponse>(
+    "/api/businesses/on-behalf",
+    {
+      method: "POST",
+      body: input,
+      accessToken,
+      signal,
+    },
+  );
+}
+
+export async function requestBusinessClaimOtp(
+  businessId: string,
+  signal?: AbortSignal,
+): Promise<ClaimOtpRequestResponse> {
+  return requestJson<ClaimOtpRequestResponse>(
+    `/api/businesses/${encodeURIComponent(businessId)}/claim/request`,
+    {
+      method: "POST",
+      signal,
+    },
+  );
+}
+
+export async function verifyBusinessClaimOtp(
+  businessId: string,
+  payload: { challengeId: string; otp: string },
+  signal?: AbortSignal,
+): Promise<ClaimOtpVerifyResponse> {
+  return requestJson<ClaimOtpVerifyResponse>(
+    `/api/businesses/${encodeURIComponent(businessId)}/claim/verify`,
+    {
+      method: "POST",
+      body: payload,
+      includeCredentials: true,
+      signal,
+    },
+  );
 }
 
 export async function updateBusiness(

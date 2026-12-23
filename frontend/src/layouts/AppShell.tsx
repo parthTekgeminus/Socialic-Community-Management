@@ -8,14 +8,23 @@ import {
   useScroll,
 } from "framer-motion";
 import {
+  BookUser,
   Building2,
-  LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
+  Plus,
   UserRound,
   X,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import { BRAND } from "../brand";
 import { CommunityLogo } from "../components/CommunityLogo";
 import { Footer } from "../components/Footer";
@@ -28,18 +37,6 @@ const NAV = [
     label: "Directory",
     end: true,
     icon: Building2,
-  },
-  {
-    to: "/dashboard",
-    label: "Dashboard",
-    end: true,
-    icon: LayoutDashboard,
-  },
-  {
-    to: "/profile",
-    label: "Profile",
-    end: true,
-    icon: UserRound,
   },
 ] as const;
 
@@ -87,7 +84,7 @@ export function AppShell() {
           }`}
         >
           <div
-            className={`mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 ${
+            className={`mx-auto grid h-16 max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 ${
               visibleNav.length > 0 ? "md:grid-cols-[auto_1fr_auto]" : ""
             }`}
           >
@@ -159,25 +156,59 @@ export function AppShell() {
                 </NavLink>
               )}
               {user && (
-                <button
-                  type="button"
-                  onClick={() => void handleLogout()}
-                  aria-label="Sign out"
-                  title="Sign out"
-                  className="hidden size-9 place-items-center rounded-full border border-line bg-surface text-ink-muted transition hover:text-ink sm:grid"
-                >
-                  <LogOut aria-hidden="true" className="size-4" />
-                </button>
-              )}
-              {user && (
-                <NavLink
-                  to="/profile"
-                  aria-label="My profile"
-                  title={`${user.firstName} ${user.lastName}`}
-                  className="hidden size-9 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-on-primary ring-2 ring-surface sm:grid"
-                >
-                  {initials}
-                </NavLink>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    aria-label="Account menu"
+                    title={`${user.firstName} ${user.lastName}`}
+                    className="hidden size-9 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-on-primary ring-2 ring-surface transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/50 sm:grid"
+                  >
+                    {initials}
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56">
+                    <DropdownMenuLabel className="normal-case tracking-normal">
+                      <span className="block truncate text-sm font-semibold text-ink">
+                        {user.firstName} {user.lastName}
+                      </span>
+                      <span className="block truncate text-xs font-normal text-ink-muted">
+                        {user.phone}
+                      </span>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => navigate("/profile")}>
+                      <UserRound
+                        aria-hidden="true"
+                        className="size-4 text-ink-muted"
+                      />
+                      My profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => navigate("/profile?tab=contacts")}
+                    >
+                      <BookUser
+                        aria-hidden="true"
+                        className="size-4 text-ink-muted"
+                      />
+                      Contacts
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => navigate("/businesses/new")}
+                    >
+                      <Plus
+                        aria-hidden="true"
+                        className="size-4 text-ink-muted"
+                      />
+                      Add business
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => void handleLogout()}
+                      className="text-danger data-highlighted:bg-danger-soft"
+                    >
+                      <LogOut aria-hidden="true" className="size-4" />
+                      Sign out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
               {visibleNav.length > 0 && (
                 <button
@@ -185,9 +216,7 @@ export function AppShell() {
                   className="grid size-9 place-items-center rounded-full border border-line bg-surface text-ink md:hidden"
                   aria-label={mobileOpen ? "Close menu" : "Open menu"}
                   aria-expanded={mobileOpen}
-                  onClick={() =>
-                    setMobileMenu({ open: !mobileOpen, pathname })
-                  }
+                  onClick={() => setMobileMenu({ open: !mobileOpen, pathname })}
                 >
                   {mobileOpen ? (
                     <X aria-hidden="true" className="size-4" />
@@ -232,15 +261,38 @@ export function AppShell() {
                     </motion.li>
                   ))}
                   {user && (
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => void handleLogout()}
-                        className="flex w-full items-center gap-3 rounded-field px-3 py-2.5 font-semibold text-ink hover:bg-surface-alt"
-                      >
-                        <LogOut aria-hidden="true" className="size-4" /> Sign out
-                      </button>
-                    </li>
+                    <>
+                      <li>
+                        <NavLink
+                          to="/profile"
+                          end
+                          onClick={() => setMobileMenu({ open: false, pathname })}
+                          className="flex items-center gap-3 rounded-field px-3 py-2.5 font-semibold text-ink hover:bg-surface-alt"
+                        >
+                          <UserRound aria-hidden="true" className="size-4" />
+                          My profile
+                        </NavLink>
+                      </li>
+                      <li>
+                        <NavLink
+                          to="/profile?tab=contacts"
+                          onClick={() => setMobileMenu({ open: false, pathname })}
+                          className="flex items-center gap-3 rounded-field px-3 py-2.5 font-semibold text-ink hover:bg-surface-alt"
+                        >
+                          <BookUser aria-hidden="true" className="size-4" />
+                          Contacts
+                        </NavLink>
+                      </li>
+                      <li>
+                        <button
+                          type="button"
+                          onClick={() => void handleLogout()}
+                          className="flex w-full items-center gap-3 rounded-field px-3 py-2.5 font-semibold text-danger hover:bg-danger-soft"
+                        >
+                          <LogOut aria-hidden="true" className="size-4" /> Sign out
+                        </button>
+                      </li>
+                    </>
                   )}
                 </ul>
               </motion.nav>

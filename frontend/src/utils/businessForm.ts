@@ -4,6 +4,7 @@ import type {
   CreateBusinessInput,
   UpdateBusinessInput,
 } from "../services/businessApi";
+import type { ContactItem } from "../services/contactsApi";
 import type { DataFieldSpec } from "../types/tenant";
 import { serializeCustomFields, type CustomFieldValues } from "./customFields";
 
@@ -78,6 +79,36 @@ export function createEmptyBusinessFormValues(
     city: "",
     state: "",
     country: "",
+    pin: "",
+    customFields: {},
+  };
+}
+
+/** Prefills the shared business form when an admin promotes a phonebook contact. */
+export function contactToBusinessFormValues(
+  contact: ContactItem,
+): BusinessFormValues {
+  return {
+    businessName: contact.companyName || contact.fullName,
+    category: contact.category ?? "",
+    subCategory: "",
+    entityType: "",
+    tagline: contact.designation
+      ? `${contact.fullName} · ${contact.designation}`
+      : "",
+    description: contact.notes ?? "",
+    websiteUrl: contact.websiteUrl ?? "",
+    specialities: contact.tags.join(", "),
+    keywords: contact.tags.join(", "),
+    ownerName: contact.fullName,
+    ownerPhone: contact.primaryPhone ?? contact.phones[0]?.number ?? "",
+    ownerEmail: contact.emails[0] ?? "",
+    hideOwnerInfo: true,
+    addressLine1: "",
+    addressLine2: "",
+    city: contact.city ?? "",
+    state: "",
+    country: "India",
     pin: "",
     customFields: {},
   };

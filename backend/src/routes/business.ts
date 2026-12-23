@@ -1,14 +1,20 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { optionalAuth, requireAuth } from "../middleware/requireAuth";
+import { optionalAuth, requireAuth, requireRole } from "../middleware/requireAuth";
+import { sanitizePublicUser, setRefreshCookie } from "./auth";
 import {
+  CreateBusinessOnBehalfSchema,
   CreateBusinessSchema,
   UpdateBusinessSchema,
+  VerifyClaimSchema,
   createBusiness,
+  createBusinessOnBehalf,
   deleteBusiness,
   getBusinessById,
   listBusinesses,
+  requestBusinessClaimOtp,
   updateBusiness,
+  verifyBusinessClaimOtp,
 } from "../services/business.service";
 import { AppError } from "../utils/errors";
 
@@ -89,6 +95,90 @@ businessRouter.get("/", optionalAuth, async (req: Request, res: Response) => {
   res.status(200).json(result);
 });
 
+
+// Registered before /:businessId so "on-behalf" is never captured as an ID.
+businessRouter.post(
+  "/on-behalf",
+  requireAuth,
+  requireRole("community_admin", "super_admin"),
+  async (req: Request, res: Response) => {
+    if (!req.tenant || !req.auth) {
+      throw new AppError(401, "UNAUTHENTICATED", "Authentication required");
+    }
+
+    const input = CreateBusinessOnBehalfSchema.parse(req.body);
+    const result = await createBusinessOnBehalf({
+      tenant: req.tenant,
+      actorUid: req.auth.sub,
+      actorRole: req.auth.role,
+      input,
+    });
+
+    res.status(201).json(result);
+  },
+);
+
+businessRouter.post(
+  "/:businessId/claim/request",
+  async (req: Request, res: Response) => {
+    if (!req.tenant) {
+      throw new AppError(
+        500,
+        "TENANT_CONTEXT_MISSING",
+        "Tenant context missing",
+      );
+    }
+
+    const businessId = readRouteParam(req.params.businessId);
+    const challenge = await requestBusinessClaimOtp({
+      tenant: req.tenant,
+      businessId,
+    });
+
+    res.status(200).json({
+      challengeId: challenge.challengeId,
+      expiresAt: challenge.expiresAt.toISOString(),
+      provider: challenge.provider,
+      maskedPhone: challenge.maskedPhone,
+    });
+  },
+);
+
+businessRouter.post(
+  "/:businessId/claim/verify",
+  async (req: Request, res: Response) => {
+    if (!req.tenant) {
+      throw new AppError(
+        500,
+        "TENANT_CONTEXT_MISSING",
+        "Tenant context missing",
+      );
+    }
+
+    const businessId = readRouteParam(req.params.businessId);
+    const body = VerifyClaimSchema.parse(req.body);
+    const result = await verifyBusinessClaimOtp({
+      tenant: req.tenant,
+      businessId,
+      challengeId: body.challengeId,
+      otp: body.otp,
+      userAgent: req.get("user-agent"),
+      ipAddress: req.ip,
+    });
+
+    setRefreshCookie(
+      res,
+      result.session.refreshToken,
+      result.session.refreshExpiresAt,
+    );
+    res.status(200).json({
+      business: result.business,
+      accessToken: result.session.accessToken,
+      expiresInSeconds: result.session.expiresInSeconds,
+      user: sanitizePublicUser(result.session.user),
+    });
+  },
+);
 
 businessRouter.get("/:businessId", optionalAuth, async (req: Request, res: Response) => {
     assertDirectoryReadAccess(req);

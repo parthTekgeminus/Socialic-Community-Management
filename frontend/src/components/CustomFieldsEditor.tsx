@@ -1,11 +1,13 @@
 import { useId } from "react";
+import { GroupIcon } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { DataFieldSpec } from "../types/tenant";
 import { arrayValue, type CustomFieldValues } from "../utils/customFields";
-import { GroupIcon } from "lucide-react";
-import { SectionHeading } from "./ui/SectionHeading";
 
-const controlClassName =
-  "mt-1.5 w-full rounded-field border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted/70";
+const selectClassName =
+  "flex h-10 w-full rounded-field border border-input bg-surface px-3.5 py-2 text-sm text-ink shadow-xs transition-[color,box-shadow,border-color] outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
 
 function textValue(value: unknown): string {
   if (typeof value === "string" || typeof value === "number") {
@@ -36,14 +38,19 @@ export function CustomFieldsEditor({
   };
 
   return (
-    <section aria-labelledby={headingId} className="space-y-5">
-      <SectionHeading
-        id={headingId}
-        icon={GroupIcon}
-        title={title}
-        description={description}
-      />
-      <div className="grid gap-5 sm:grid-cols-2">
+    <section aria-labelledby={headingId} className="space-y-4">
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-link">
+          <GroupIcon aria-hidden="true" className="size-4" />
+        </span>
+        <div>
+          <h2 id={headingId} className="text-lg font-bold text-ink">
+            {title}
+          </h2>
+          <p className="text-xs text-ink-muted">{description}</p>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
         {fields.map((field) => {
           const id = `${idPrefix}-${field.key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
           const value = values[field.key];
@@ -121,30 +128,26 @@ export function CustomFieldsEditor({
           }
 
           const label = (
-            <label
-              htmlFor={id}
-              className="block text-sm font-semibold text-ink"
-            >
+            <Label htmlFor={id}>
               {field.label}
               {field.required && (
-                <span className="ml-1 text-danger" aria-hidden="true">
+                <span className="text-danger" aria-hidden="true">
                   *
                 </span>
               )}
-            </label>
+            </Label>
           );
 
           return (
-            <div key={field.key}>
+            <div key={field.key} className="space-y-1.5">
               {label}
               {field.type === "textarea" ? (
-                <textarea
+                <Textarea
                   id={id}
                   rows={3}
                   required={field.required}
                   value={textValue(value)}
                   onChange={(event) => setValue(field.key, event.target.value)}
-                  className={controlClassName}
                 />
               ) : field.type === "select" &&
                 (field.options?.length ?? 0) > 0 ? (
@@ -153,7 +156,7 @@ export function CustomFieldsEditor({
                   required={field.required}
                   value={textValue(value)}
                   onChange={(event) => setValue(field.key, event.target.value)}
-                  className={controlClassName}
+                  className={selectClassName}
                 >
                   <option value="">Choose an option</option>
                   {field.options?.map((option) => (
@@ -163,7 +166,7 @@ export function CustomFieldsEditor({
                   ))}
                 </select>
               ) : (
-                <input
+                <Input
                   id={id}
                   type={field.type === "number" ? "number" : "text"}
                   inputMode={field.type === "number" ? "decimal" : undefined}
@@ -188,7 +191,6 @@ export function CustomFieldsEditor({
                       setValue(field.key, event.target.value);
                     }
                   }}
-                  className={controlClassName}
                   placeholder={
                     field.type === "tags" || field.type === "multi_select"
                       ? "Separate values with commas"

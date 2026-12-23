@@ -4,8 +4,12 @@ import type { IBusiness } from "../models/business.model";
 import type { ICategory } from "../models/category.model";
 import { scopeByOwner, scopeByTenant } from "../repositories/tenant-scope";
 import {
+  CreateBusinessOnBehalfSchema,
+  VerifyClaimSchema,
+  assertBusinessIsClaimable,
   assertCanManageBusiness,
   buildBusinessUpdateOps,
+  maskPhoneNumber,
   sanitizeBusinessForViewer,
 } from "./business.service";
 import { validateTenantCustomFields } from "./profile.service";
@@ -142,5 +146,120 @@ describe("Topic 3 services: tenant scope, taxonomies, profile & business", () =>
 
     const emptyOps = buildBusinessUpdateOps({}, []);
     assert.deepEqual(emptyOps, {});
+  });
+
+  it("hides personal contact info on unclaimed listings from non-admin viewers", () => {
+    const unclaimed = {
+      businessId: "biz_unclaimed_1",
+      communityId: "comm_jsgif_01",
+      listedByUid: "usr_lister",
+      listedVia: "phonebook_import",
+      claimStatus: "unclaimed",
+      isVerified: false,
+      businessName: "Kiran Traders",
+      category: "Packaging & Wood",
+      entityType: "LLP",
+      specialities: [],
+      keywords: [],
+      hideOwnerInfo: false,
+      ownerContact: {
+        name: "Kiran",
+        phone: "+919800000099",
+        email: "kiran@example.com",
+      },
+      phones: [{ number: "+919800000099", type: "mobile" }],
+      emails: ["kiran@example.com"],
+      addresses: [],
+      customFields: {},
+    } as unknown as IBusiness;
+
+    const memberView = sanitizeBusinessForViewer(unclaimed, {
+      uid: "usr_other",
+      role: "member",
+    });
+    assert.equal(memberView.claimStatus, "unclaimed");
+    assert.equal(memberView.listedVia, "phonebook_import");
+    assert.equal(memberView.ownerContact, undefined);
+    assert.deepEqual(memberView.phones, []);
+    assert.deepEqual(memberView.emails, []);
+
+    const guestView = sanitizeBusinessForViewer(unclaimed);
+    assert.equal(guestView.ownerContact, undefined);
+    assert.deepEqual(guestView.phones, []);
+    assert.deepEqual(guestView.emails, []);
+
+    const listerView = sanitizeBusinessForViewer(unclaimed, {
+      uid: "usr_lister",
+      role: "member",
+    });
+    assert.equal(listerView.ownerContact?.phone, "+919800000099");
+    assert.equal(listerView.phones.length, 1);
+
+    const adminView = sanitizeBusinessForViewer(unclaimed, {
+      uid: "usr_admin",
+      role: "community_admin",
+    });
+    assert.equal(adminView.ownerContact?.phone, "+919800000099");
+    assert.equal(adminView.emails.length, 1);
+
+    assert.throws(() =>
+      assertCanManageBusiness(unclaimed, "", "member", "edit"),
+    );
+    assert.throws(() =>
+      assertCanManageBusiness(unclaimed, "usr_lister", "member", "delete"),
+    );
+    assert.doesNotThrow(() =>
+      assertCanManageBusiness(unclaimed, "usr_admin", "community_admin", "edit"),
+    );
+  });
+
+  it("masks phone numbers and validates claimable listings", () => {
+    assert.equal(maskPhoneNumber("+919800000001"), "+91••••••0001");
+    assert.equal(maskPhoneNumber("+14155552671"), "+•••••••2671");
+
+    assert.throws(() => assertBusinessIsClaimable(null), /not found/);
+
+    const claimed = {
+      businessId: "biz_c",
+      communityId: "comm_jsgif_01",
+      ownerUid: "usr_owner",
+      claimStatus: "claimed",
+      ownerContact: { name: "A", phone: "+919800000001" },
+    } as IBusiness;
+    assert.throws(
+      () => assertBusinessIsClaimable(claimed),
+      /already been claimed/,
+    );
+
+    const noPhone = {
+      businessId: "biz_np",
+      communityId: "comm_jsgif_01",
+      claimStatus: "unclaimed",
+      ownerContact: { name: "B", phone: "" },
+    } as IBusiness;
+    assert.throws(() => assertBusinessIsClaimable(noPhone), /claimable phone/);
+
+    const claimable = {
+      businessId: "biz_u",
+      communityId: "comm_jsgif_01",
+      claimStatus: "unclaimed",
+      ownerContact: { name: "C", phone: "98000-00009" },
+    } as IBusiness;
+    assert.equal(assertBusinessIsClaimable(claimable), "+919800000009");
+
+    const onBehalf = CreateBusinessOnBehalfSchema.parse({
+      businessName: "Shah Plastics",
+      category: "Packaging & Wood",
+      entityType: "LLP",
+      ownerContact: { name: "Dev Shah", phone: "9800000010" },
+      listedVia: "phonebook_import",
+      linkedContactId: "cnt_abc",
+    });
+    assert.equal(onBehalf.listedVia, "phonebook_import");
+    assert.equal(onBehalf.linkedContactId, "cnt_abc");
+
+    assert.throws(() =>
+      VerifyClaimSchema.parse({ challengeId: "otp_1", otp: "12ab" }),
+    );
   });
 });

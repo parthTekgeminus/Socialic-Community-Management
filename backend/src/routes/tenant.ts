@@ -1,12 +1,13 @@
 import { getTenantTaxonomies } from "../services/taxonomy.service";
 import { Router, type Request, type Response } from "express";
 import { CONFIG } from "../config/config";
-import type { ICommunity } from "../models/community.model";
+import type { CommunityKind, ICommunity } from "../models/community.model";
 
 export interface PublicTenantPayload {
   communityId: string;
   slug: string;
   customDomain?: string;
+  kind: CommunityKind;
   planTier: ICommunity["planTier"];
   branding: ICommunity["branding"];
   dependencies: Omit<ICommunity["dependencies"], "sso"> & {
@@ -23,6 +24,7 @@ export function buildPublicTenantPayload(
     communityId: tenant.communityId,
     slug: tenant.slug,
     customDomain: tenant.customDomain,
+    kind: tenant.kind ?? "organization",
     planTier: tenant.planTier,
     branding: tenant.branding,
     dependencies: {
