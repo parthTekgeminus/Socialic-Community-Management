@@ -80,7 +80,11 @@ function getBaseRefreshCookieOptions(): CookieOptions {
   };
 }
 
-function setRefreshCookie(res: Response, token: string, expiresAt: Date): void {
+export function setRefreshCookie(
+  res: Response,
+  token: string,
+  expiresAt: Date,
+): void {
   res.cookie(REFRESH_COOKIE_NAME, token, {
     ...getBaseRefreshCookieOptions(),
     expires: expiresAt,

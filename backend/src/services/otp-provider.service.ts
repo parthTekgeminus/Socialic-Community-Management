@@ -145,3 +145,45 @@ export function getOtpProvider(): OtpSender {
   }
   return new DevConsoleOtpProvider();
 }
+
+export interface ConsentNoticeInput {
+  phoneE164: string;
+  businessName: string;
+  communityName: string;
+  businessId: string;
+}
+
+export interface ConsentNoticeResult {
+  sent: boolean;
+  provider: "dev" | "msg91_whatsapp";
+}
+
+/**
+ * Dispatches a DPDP consent/claim notice when a community lists a business
+ * on behalf of a member. Logs clearly in dev mode; waits for an approved
+ * MSG91 consent template before sending live WhatsApp notices.
+ */
+export async function sendListingConsentNotice(
+  input: ConsentNoticeInput,
+): Promise<ConsentNoticeResult> {
+  if (CONFIG.OTP_PROVIDER === "dev") {
+    console.log(
+      [
+        "",
+        "==================================================",
+        `[AUTH:CONSENT_NOTICE] Community : ${input.communityName}`,
+        `[AUTH:CONSENT_NOTICE] Business  : ${input.businessName} (${input.businessId})`,
+        `[AUTH:CONSENT_NOTICE] Recipient : ${input.phoneE164}`,
+        "[AUTH:CONSENT_NOTICE] Action    : Verify OTP to claim or opt out.",
+        "==================================================",
+        "",
+      ].join("\n"),
+    );
+    return { sent: true, provider: "dev" };
+  }
+
+  console.warn(
+    `[OTP:CONSENT_NOTICE] Skipped live notice for ${input.businessId}: MSG91 consent template not configured yet.`,
+  );
+  return { sent: false, provider: "msg91_whatsapp" };
+}

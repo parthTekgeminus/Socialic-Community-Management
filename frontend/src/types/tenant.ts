@@ -54,10 +54,13 @@ export interface TenantFeedConfig {
   moduleOrder?: string[];
 }
 
+export type CommunityKind = "organization" | "individual";
+
 export interface PublicTenant {
   communityId: string;
   slug: string;
   customDomain?: string;
+  kind?: CommunityKind;
   planTier: "free" | "pro" | "enterprise";
   branding: TenantBranding;
   dependencies: TenantDependencies;

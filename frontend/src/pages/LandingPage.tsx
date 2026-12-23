@@ -13,8 +13,9 @@ import {
   Users,
 } from "lucide-react";
 import { BRAND } from "../brand";
-import { ButtonLink } from "../components/ui/Button";
-import { buttonStyles } from "../components/ui/buttonStyles";
+import { Link } from "react-router";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "../stores/useAuthStore";
 import { useTenantStore } from "../stores/useTenantStore";
 
@@ -132,29 +133,44 @@ export function LandingPage() {
             >
               {user ? (
                 <>
-                  <ButtonLink to="/businesses" size="lg" className="shadow-card">
-                    <Search aria-hidden="true" className="size-4" /> Explore the
-                    directory
-                  </ButtonLink>
-                  <ButtonLink to="/dashboard" variant="outline" size="lg">
-                    Open dashboard{" "}
-                    <ArrowRight aria-hidden="true" className="size-4" />
-                  </ButtonLink>
+                  <Link
+                    to="/businesses"
+                    className={cn(
+                      buttonVariants({ size: "lg" }),
+                      "shadow-card",
+                    )}
+                  >
+                    <Search aria-hidden="true" /> Explore the directory
+                  </Link>
+                  <Link
+                    to="/profile"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "lg" }),
+                    )}
+                  >
+                    My Profile <ArrowRight aria-hidden="true" />
+                  </Link>
                 </>
               ) : (
                 <>
                   {!initializing && (
-                    <ButtonLink to="/sign-in" size="lg" className="shadow-card">
-                      <LogIn aria-hidden="true" className="size-4" /> Sign in
-                      with WhatsApp
-                    </ButtonLink>
+                    <Link
+                      to="/sign-in"
+                      className={cn(
+                        buttonVariants({ size: "lg" }),
+                        "shadow-card",
+                      )}
+                    >
+                      <LogIn aria-hidden="true" /> Sign in with WhatsApp
+                    </Link>
                   )}
                   <a
                     href="#features"
-                    className={buttonStyles({ variant: "outline", size: "lg" })}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "lg" }),
+                    )}
                   >
-                    See how it works{" "}
-                    <ArrowRight aria-hidden="true" className="size-4" />
+                    See how it works <ArrowRight aria-hidden="true" />
                   </a>
                 </>
               )}
@@ -238,14 +254,15 @@ export function LandingPage() {
                 transition={{ delay: i * 0.06 }}
               >
                 {user ? (
-                  <ButtonLink
+                  <Link
                     to={`/businesses?category=${encodeURIComponent(c)}`}
-                    variant="ghost"
-                    size="sm"
-                    className="border border-line bg-page"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "bg-page",
+                    )}
                   >
                     {c}
-                  </ButtonLink>
+                  </Link>
                 ) : (
                   <span className="inline-flex h-9 items-center rounded-btn border border-line bg-page px-4 text-sm font-semibold text-ink">
                     {c}

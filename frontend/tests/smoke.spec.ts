@@ -7,9 +7,10 @@ const MOCK_TENANT = {
   branding: {
     name: "Socialic",
     tagline: "Trusted Business & Trade Community",
-    primaryColor: "#1E3A8A",
-    accentColor: "#F59E0B",
-    typography: "Inter",
+    primaryColor: "#C96442",
+    accentColor: "#B05730",
+    typography: "Fraunces",
+    themeId: "warm-linen",
   },
   dependencies: {
     hasChapters: true,
@@ -62,7 +63,10 @@ const MOCK_TAXONOMIES = {
 
 interface MockBusiness {
   businessId: string;
-  ownerUid: string;
+  ownerUid?: string;
+  listedByUid?: string;
+  listedVia?: "self" | "community_admin" | "phonebook_import";
+  claimStatus?: "claimed" | "unclaimed";
   businessName: string;
   category: string;
   subCategory?: string;
@@ -110,13 +114,58 @@ const MOCK_USER = {
   customFields: {},
 };
 
-async function setupMockApi(page: Page) {
+async function setupMockApi(
+  page: Page,
+  options: { role?: "member" | "community_admin" } = {},
+) {
   let signedIn = false;
   let nextId = 2;
+  const activeUser = {
+    ...MOCK_USER,
+    role: options.role ?? MOCK_USER.role,
+  };
+  const contacts: Array<{
+    contactId: string;
+    communityId: string;
+    ownerUid: string;
+    isExternalBusiness: boolean;
+    linkedBusinessId?: string;
+    fullName: string;
+    companyName?: string;
+    designation?: string;
+    primaryPhone?: string;
+    phones: { number: string; type: "mobile" | "landline" | "whatsapp" }[];
+    emails: string[];
+    city?: string;
+    tags: string[];
+    recentInteractions: [];
+    visibility: "private" | "community_invited";
+    customFields: Record<string, unknown>;
+  }> = [
+    {
+      contactId: "cnt_existing_01",
+      communityId: "comm_jsgif_01",
+      ownerUid: activeUser.uid,
+      isExternalBusiness: true,
+      fullName: "Kiran Patel",
+      companyName: "Patel Logistics",
+      designation: "Owner",
+      primaryPhone: "+919800000099",
+      phones: [{ number: "+919800000099", type: "mobile" }],
+      emails: ["kiran@patel.example"],
+      city: "Surat",
+      tags: ["logistics"],
+      recentInteractions: [],
+      visibility: "private",
+      customFields: {},
+    },
+  ];
   const businesses: MockBusiness[] = [
     {
       businessId: "biz_existing_01",
       ownerUid: "usr_other_02",
+      listedVia: "self",
+      claimStatus: "claimed",
       businessName: "Narmada Timber & Crates",
       category: "Packaging & Wood",
       subCategory: "Teak",
@@ -138,6 +187,34 @@ async function setupMockApi(page: Page) {
           state: "Gujarat",
           country: "India",
           pin: "395002",
+        },
+      ],
+      customFields: {},
+    },
+    {
+      businessId: "biz_unclaimed_01",
+      listedByUid: "usr_admin_01",
+      listedVia: "phonebook_import",
+      claimStatus: "unclaimed",
+      businessName: "Surya Steel Works",
+      category: "Packaging & Wood",
+      entityType: "LLP",
+      tagline: "Industrial strapping and steel clips",
+      isVerified: false,
+      publicationStatus: "published",
+      specialities: ["Strapping"],
+      keywords: ["steel"],
+      hideOwnerInfo: true,
+      phones: [],
+      emails: [],
+      addresses: [
+        {
+          label: "Headquarters",
+          addressLine1: "GIDC Pandesara",
+          city: "Surat",
+          state: "Gujarat",
+          country: "India",
+          pin: "394221",
         },
       ],
       customFields: {},
@@ -172,7 +249,7 @@ async function setupMockApi(page: Page) {
         json: {
           accessToken: "tok_smoke_01",
           expiresInSeconds: 900,
-          user: MOCK_USER,
+          user: activeUser,
         },
       });
     }
@@ -201,7 +278,7 @@ async function setupMockApi(page: Page) {
         json: {
           accessToken: "tok_smoke_01",
           expiresInSeconds: 900,
-          user: MOCK_USER,
+          user: activeUser,
         },
       });
     }
@@ -209,6 +286,163 @@ async function setupMockApi(page: Page) {
     if (path === "/api/auth/logout" && method === "POST") {
       signedIn = false;
       return route.fulfill({ json: { loggedOut: true } });
+    }
+
+    if (path === "/api/profile" && method === "GET") {
+      return route.fulfill({ json: { profile: activeUser } });
+    }
+
+    if (path === "/api/contacts" && method === "GET") {
+      return route.fulfill({
+        json: {
+          items: contacts,
+          total: contacts.length,
+          page: 1,
+          limit: 20,
+        },
+      });
+    }
+
+    if (path === "/api/contacts/import" && method === "POST") {
+      const payload = request.postDataJSON() as {
+        dryRun: boolean;
+        content: string;
+      };
+      if (!payload.dryRun) {
+        contacts.push({
+          contactId: "cnt_imported_01",
+          communityId: "comm_jsgif_01",
+          ownerUid: activeUser.uid,
+          isExternalBusiness: true,
+          fullName: "Meera Desai",
+          companyName: "Desai Prints",
+          primaryPhone: "+919800000055",
+          phones: [{ number: "+919800000055", type: "mobile" }],
+          emails: [],
+          city: "Surat",
+          tags: ["expo"],
+          recentInteractions: [],
+          visibility: "private",
+          customFields: {},
+        });
+      }
+      return route.fulfill({
+        status: payload.dryRun ? 200 : 201,
+        json: {
+          dryRun: payload.dryRun,
+          summary: {
+            parsed: 2,
+            imported: payload.dryRun ? 0 : 1,
+            duplicateExisting: 1,
+            duplicateInFile: 0,
+            skipped: 0,
+          },
+          items: [
+            {
+              status: "new",
+              record: {
+                fullName: "Meera Desai",
+                companyName: "Desai Prints",
+                primaryPhone: "+919800000055",
+                phones: [{ number: "+919800000055", type: "mobile" }],
+                emails: [],
+                tags: [],
+              },
+            },
+            {
+              status: "duplicate_existing",
+              record: {
+                fullName: "Kiran Patel",
+                companyName: "Patel Logistics",
+                primaryPhone: "+919800000099",
+                phones: [{ number: "+919800000099", type: "mobile" }],
+                emails: [],
+                tags: [],
+              },
+            },
+          ],
+          skipped: [],
+        },
+      });
+    }
+
+    if (path.startsWith("/api/contacts/") && method === "GET") {
+      const cid = decodeURIComponent(path.slice("/api/contacts/".length));
+      const found = contacts.find((c) => c.contactId === cid);
+      if (!found) {
+        return route.fulfill({
+          status: 404,
+          json: { error: "Contact not found", code: "CONTACT_NOT_FOUND" },
+        });
+      }
+      return route.fulfill({ json: { contact: found } });
+    }
+
+    if (path === "/api/businesses/on-behalf" && method === "POST") {
+      const body = request.postDataJSON() as Omit<
+        MockBusiness,
+        "businessId" | "isVerified" | "publicationStatus"
+      > & { linkedContactId?: string };
+      const created: MockBusiness = {
+        ...body,
+        businessId: `biz_behalf_0${nextId++}`,
+        listedByUid: activeUser.uid,
+        listedVia: body.listedVia ?? "community_admin",
+        claimStatus: "unclaimed",
+        isVerified: false,
+        publicationStatus: "published",
+      };
+      businesses.push(created);
+      if (body.linkedContactId) {
+        const linked = contacts.find(
+          (c) => c.contactId === body.linkedContactId,
+        );
+        if (linked) {
+          linked.linkedBusinessId = created.businessId;
+          linked.isExternalBusiness = false;
+        }
+      }
+      return route.fulfill({
+        status: 201,
+        json: {
+          business: created,
+          consentNotice: { sent: true, provider: "dev" },
+        },
+      });
+    }
+
+    if (path.endsWith("/claim/request") && method === "POST") {
+      return route.fulfill({
+        json: {
+          challengeId: "claim_otp_01",
+          expiresAt: new Date(Date.now() + 300_000).toISOString(),
+          provider: "dev",
+          maskedPhone: "+91••••••0077",
+        },
+      });
+    }
+
+    if (path.endsWith("/claim/verify") && method === "POST") {
+      const businessId = decodeURIComponent(
+        path.slice("/api/businesses/".length, -"/claim/verify".length),
+      );
+      const found = businesses.find((b) => b.businessId === businessId);
+      if (!found) {
+        return route.fulfill({
+          status: 404,
+          json: { error: "Business listing not found" },
+        });
+      }
+      found.ownerUid = activeUser.uid;
+      found.claimStatus = "claimed";
+      return route.fulfill({
+        json: {
+          business: found,
+          accessToken: "tok_claimed_01",
+          expiresInSeconds: 900,
+          user: activeUser,
+        },
+      });
     }
 
     if (path === "/api/businesses" && method === "GET") {
@@ -312,15 +546,15 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
 
   // 2. Theme preset switching updates document root tokens cleanly.
   await page.getByRole("button", { name: "Choose color theme" }).click();
-  await page.getByRole("menuitemradio", { name: "Midnight Cyan" }).click();
+  await page.getByRole("menuitemradio", { name: "Obsidian Copper" }).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-theme",
-    "midnight-cyan",
+    "obsidian-copper",
   );
-  await page.getByRole("menuitem", { name: "Community default" }).click();
+  await page.getByRole("menuitemradio", { name: "Warm Linen" }).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-theme",
-    "saffron-ember",
+    "warm-linen",
   );
 
   // 3. Direct access to /businesses redirects guests to /sign-in preserving query.
@@ -336,14 +570,31 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   await expect(page).toHaveURL(/\/businesses\?category=Packaging/);
   const mainNav = page.getByRole("navigation", { name: "Main" });
   await expect(mainNav.getByRole("link", { name: "Directory" })).toBeVisible();
-  await expect(mainNav.getByRole("link", { name: "Dashboard" })).toBeVisible();
-  await expect(mainNav.getByRole("link", { name: "Profile" })).toBeVisible();
+  await expect(mainNav.getByRole("link", { name: "Contacts" })).toHaveCount(0);
+  await expect(mainNav.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
+  await expect(mainNav.getByRole("link", { name: "Profile" })).toHaveCount(0);
   await expect(mainNav.getByRole("link", { name: "Home" })).toHaveCount(0);
   await expect(page.getByText("Narmada Timber & Crates")).toBeVisible();
+  await expect(page.getByText("Listed by Socialic")).toBeVisible();
 
-  // 5. Create a business listing.
-  await mainNav.getByRole("link", { name: "Dashboard" }).click();
-  await page.getByRole("link", { name: /List (a|your) business/i }).first().click();
+  // Claim an unclaimed community-listed business using masked-phone OTP flow.
+  await page.getByRole("button", { name: "Details for Surya Steel Works" }).click();
+  await expect(page.getByText("Is this your business?")).toBeVisible();
+  await page.getByRole("button", { name: "Claim it" }).click();
+  await page.getByRole("button", { name: "Send verification code" }).click();
+  await expect(page.getByText("+91••••••0077")).toBeVisible();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify and claim" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Ownership verified" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "View listing" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("Listed by Socialic")).toHaveCount(0);
+
+  // 5. Create a business listing from the account menu.
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Add business" }).click();
   await page.locator('input[name="businessName"]').fill("Smoke Test Timber");
   await page.locator('select[name="category"]').selectOption("Packaging & Wood");
   await page.locator('select[name="entityType"]').selectOption("LLP");
@@ -357,8 +608,8 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
     page.getByRole("heading", { name: "Your listing was submitted" }),
   ).toBeVisible();
 
-  // 6. Edit the listing from Dashboard.
-  await page.getByRole("link", { name: "Back to dashboard" }).click();
+  // 6. Edit the listing from Profile.
+  await page.getByRole("main").getByRole("link", { name: "My profile" }).click();
   await expect(page.getByText("Smoke Test Timber")).toBeVisible();
   await page.getByRole("link", { name: "Edit Smoke Test Timber" }).click();
   await page
@@ -369,8 +620,8 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
     page.getByRole("heading", { name: "Listing updated" }),
   ).toBeVisible();
 
-  // 7. Delete the listing from Dashboard.
-  await page.getByRole("link", { name: "Back to dashboard" }).click();
+  // 7. Delete the listing from Profile.
+  await page.getByRole("main").getByRole("link", { name: "My profile" }).click();
   await expect(page.getByText("Smoke Test Timber Updated")).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page
@@ -378,8 +629,64 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
     .click();
   await expect(page.getByText("Smoke Test Timber Updated")).toHaveCount(0);
 
-  // 8. Sign out hides protected navigation again.
-  await page.getByRole("button", { name: "Sign out" }).click();
+  // 8. Sign out via account menu hides protected navigation again.
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+});
+
+test("admin phonebook import preview and promote-to-listing flow", async ({
+  page,
+}) => {
+  await setupMockApi(page, { role: "community_admin" });
+
+  await page.goto("/sign-in");
+  await page.getByLabel("Mobile number").fill("9800000001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
+
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Contacts" }).click();
+  await expect(page).toHaveURL(/\/profile\?tab=contacts/);
+  await expect(page.getByText("Kiran Patel")).toBeVisible();
+
+  // Import wizard: dry-run preview shows duplicate badge, then commits.
+  await page.getByRole("button", { name: "Import .vcf / .csv" }).click();
+  await page.getByRole("tab", { name: "Paste text" }).click();
+  await page
+    .getByLabel("Contact records")
+    .fill(
+      "BEGIN:VCARD\nVERSION:3.0\nFN:Meera Desai\nTEL:+919800000055\nEND:VCARD",
+    );
+  await page.getByRole("button", { name: "Preview import" }).click();
+  await expect(page.getByText("Already saved")).toBeVisible();
+  await expect(page.getByText("Meera Desai")).toBeVisible();
+  await page.getByRole("button", { name: "Import 1 new contact" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Imported 1 contact" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
+
+  // Promote existing contact into an unclaimed business listing.
+  await page.getByRole("link", { name: "Promote to listing" }).first().click();
+  await expect(
+    page.getByRole("heading", { name: "Add member business" }),
+  ).toBeVisible();
+  await expect(page.locator('input[name="businessName"]')).toHaveValue(
+    "Patel Logistics",
+  );
+  await page.locator('select[name="category"]').selectOption("Packaging & Wood");
+  await page.locator('select[name="entityType"]').selectOption("LLP");
+  await page.locator('input[name="addressLine1"]').fill("5 Transport Nagar");
+  await page.locator('input[name="state"]').fill("Gujarat");
+  await page.locator('input[name="pin"]').fill("395010");
+  await page.getByRole("button", { name: "Publish unclaimed listing" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Member business added" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Consent notice dispatched (dev)."),
+  ).toBeVisible();
 });

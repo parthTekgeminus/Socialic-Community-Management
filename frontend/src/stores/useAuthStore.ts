@@ -7,7 +7,11 @@ import {
   requestOtpApi,
   verifyOtpApi,
 } from "../services/authApi";
-import type { OtpRequestResponse, PublicUser } from "../types/auth";
+import type {
+  AuthSessionResponse,
+  OtpRequestResponse,
+  PublicUser,
+} from "../types/auth";
 
 interface AuthState {
   user: PublicUser | null;
@@ -22,6 +26,7 @@ interface AuthState {
   resetChallenge: () => void;
   clearError: () => void;
   syncUser: (user: PublicUser) => void;
+  applySession: (session: AuthSessionResponse) => void;
   logout: () => Promise<void>;
 }
 
@@ -134,6 +139,18 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   syncUser: (user) => set({ user }),
+
+  applySession: (session) => {
+    queryClient.clear();
+    set({
+      user: session.user,
+      accessToken: session.accessToken,
+      challenge: null,
+      initializing: false,
+      submitting: false,
+      error: null,
+    });
+  },
 
   logout: async () => {
     set({ submitting: true, error: null });

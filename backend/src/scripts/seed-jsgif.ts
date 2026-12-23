@@ -31,9 +31,10 @@ async function seedJsgifSample(): Promise<void> {
     branding: {
       name: "Socialic",
       tagline: "Trusted Jain Social Group Business & Trade Community",
-      primaryColor: "#1E3A8A",
-      accentColor: "#F59E0B",
-      typography: "Inter",
+      primaryColor: "#C96442",
+      accentColor: "#B05730",
+      typography: "Fraunces",
+      themeId: "warm-linen",
     },
     dependencies: {
       hasChapters: true,

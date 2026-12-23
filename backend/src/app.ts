@@ -15,6 +15,7 @@ import { authRouter } from "./routes/auth";
 import { AuthError } from "./services/auth.service";
 import { profileRouter } from "./routes/profile";
 import { businessRouter } from "./routes/business";
+import { contactsRouter } from "./routes/contacts";
 import { AppError } from "./utils/errors";
 
 const SUBDOMAIN_PROD_REGEX = /^[a-z0-9-]+\.socialic\.com$/;
@@ -135,6 +136,7 @@ export function createApp() {
   app.use("/api/auth", authRouter);
   app.use("/api/profile", profileRouter);
   app.use("/api/businesses", businessRouter);
+  app.use("/api/contacts", contactsRouter);
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: "Route not found", code: "NOT_FOUND" });

@@ -18,11 +18,19 @@ export interface IBusinessAddress {
 }
 
 export type BusinessPublicationStatus = "pending_review" | "published";
+export type BusinessListedVia = "self" | "community_admin" | "phonebook_import";
+export type BusinessClaimStatus = "claimed" | "unclaimed";
 
 export interface IBusiness {
   businessId: string;
   communityId: string;
-  ownerUid: string;
+  /** Unset until an unclaimed (community-posted) listing is claimed by its owner. */
+  ownerUid?: string;
+  listedByUid?: string;
+  listedVia?: BusinessListedVia;
+  referredByUid?: string;
+  claimStatus?: BusinessClaimStatus;
+  claimedAt?: Date;
   isVerified: boolean;
   publicationStatus?: BusinessPublicationStatus;
   businessName: string;
@@ -79,7 +87,20 @@ const BusinessSchema = new Schema<IBusiness>(
   {
     businessId: { type: String, required: true, unique: true, trim: true },
     communityId: { type: String, required: true, trim: true },
-    ownerUid: { type: String, required: true, trim: true },
+    ownerUid: { type: String, trim: true },
+    listedByUid: { type: String, trim: true },
+    listedVia: {
+      type: String,
+      enum: ["self", "community_admin", "phonebook_import"],
+      default: "self",
+    },
+    referredByUid: { type: String, trim: true },
+    claimStatus: {
+      type: String,
+      enum: ["claimed", "unclaimed"],
+      default: "claimed",
+    },
+    claimedAt: { type: Date },
     isVerified: { type: Boolean, default: false },
     publicationStatus: {
       type: String,
@@ -130,6 +151,7 @@ const BusinessSchema = new Schema<IBusiness>(
 
 BusinessSchema.index({ communityId: 1, publicationStatus: 1, isVerified: -1, businessName: 1 })
 BusinessSchema.index({ communityId: 1, ownerUid: 1 });
+BusinessSchema.index({ communityId: 1, claimStatus: 1, listedByUid: 1 });
 BusinessSchema.index({ communityId: 1, category: 1, "addresses.city": 1 });
 BusinessSchema.index({ communityId: 1, businessName: 1 });
 

@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuthStore } from "../stores/useAuthStore";
-import { Spinner } from "./ui/Spinner";
+import { Spinner } from "@/components/ui/spinner";
 
 export function RequireAuth() {
   const user = useAuthStore((s) => s.user);

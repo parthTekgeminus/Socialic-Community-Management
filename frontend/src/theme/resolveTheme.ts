@@ -1,6 +1,6 @@
 import type { TenantBranding } from "../types/tenant";
 import { derivePrimaryRoles, normalizeHex } from "./color";
-import { FONT_STACKS, isFontId, resolveFontId } from "./fonts";
+import { FONT_STACKS, isFontId } from "./fonts";
 import {
   DEFAULT_PRESET_ID,
   THEME_PRESETS,
@@ -32,10 +32,9 @@ function isButtonShape(value: unknown): value is ButtonShape {
 /**
  * Turns a community's branding into CSS variables.
  *
- * - `branding.themeId` picks a preset (supporting both current and legacy ids);
- *   `branding.themeOverrides` tweaks colors, fonts, or button shape.
- * - Communities created before presets existed have no `themeId` and inherit the
- *   default preset with their stored primary/accent colours and typography.
+ * - `branding.themeId` picks a preset; `branding.themeOverrides` tweaks colors,
+ *   fonts, or button shape.
+ * - Communities without a `themeId` default directly to Warm Linen.
  * - `previewId` (theme menu or `?theme=...`) overrides tenant choices and
  *   ignores overrides so each preset renders cleanly as designed.
  */
@@ -47,19 +46,8 @@ export function resolveTheme(
   const declared = resolvePresetId(branding?.themeId);
   const preset = THEME_PRESETS[preview ?? declared ?? DEFAULT_PRESET_ID];
 
-  let overrides: ThemeOverrides = {};
-  if (!preview) {
-    if (declared === null) {
-      const legacyFont = resolveFontId(branding?.typography);
-      overrides = {
-        primaryColor: branding?.primaryColor,
-        accentColor: branding?.accentColor,
-        ...(legacyFont ? { fontId: legacyFont } : {}),
-      };
-    } else {
-      overrides = { ...branding?.themeOverrides };
-    }
-  }
+  const overrides: ThemeOverrides =
+    !preview && declared !== null ? { ...branding?.themeOverrides } : {};
 
   const p = preset.palette;
   const primary = normalizeHex(overrides.primaryColor) ?? p.primary;

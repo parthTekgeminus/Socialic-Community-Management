@@ -7,35 +7,35 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Theme tokens. The values below are the Agorapulse preset so the first paint
- * is correct; src/theme/applyTheme.ts overwrites them per community.
+ * Theme tokens. The values below match the Warm Linen default preset so
+ * the first paint is correct; src/theme/applyTheme.ts overwrites them per community.
  * Components must use the semantic utilities below (bg-surface, text-ink,
  * bg-primary, ...) and never raw colours, so every preset works everywhere.
  */
 :root {
-  --c-primary: #f7550c;
-  --c-primary-fill: #d54a0a;
+  --c-primary: #c96442;
+  --c-primary-fill: #b05730;
   --c-on-primary: #ffffff;
-  --c-link: #d54a0a;
-  --c-brand-text: #f7550c;
-  --c-accent: #f49349;
-  --c-bg: #f4f5e6;
+  --c-link: #b05730;
+  --c-brand-text: #c96442;
+  --c-accent: #b05730;
+  --c-bg: #faf9f5;
   --c-surface: #ffffff;
-  --c-surface-alt: #e9ebd3;
-  --c-ink: #132b4f;
-  --c-ink-muted: #4b5c78;
-  --c-line: #d3d6bf;
-  --c-info: #32adc7;
-  --c-success: #1f7a52;
-  --c-danger: #c2362a;
-  --f-heading: "Cabin", Helvetica, Arial, sans-serif;
-  --f-body: "Cabin", Helvetica, Arial, sans-serif;
+  --c-surface-alt: #e9e6dc;
+  --c-ink: #3d3929;
+  --c-ink-muted: #66645d;
+  --c-line: #dad9d4;
+  --c-info: #0369a1;
+  --c-success: #2e6f4e;
+  --c-danger: #b42318;
+  --f-heading: "Fraunces", Georgia, "Times New Roman", serif;
+  --f-body: "Inter", Helvetica, Arial, sans-serif;
   --w-heading: 700;
-  --r-button: 9999px;
-  --r-field: 12px;
-  --r-card: 16px;
+  --r-button: 10px;
+  --r-field: 8px;
+  --r-card: 8px;
   --sh-card:
-    0 1px 2px rgba(19, 43, 79, 0.06), 0 10px 28px rgba(19, 43, 79, 0.08);
+    0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
 
   /* Derived tints follow whichever colours are active. */
   --c-primary-hover: color-mix(in oklab, var(--c-primary-fill) 86%, black);

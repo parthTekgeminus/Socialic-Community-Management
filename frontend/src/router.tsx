@@ -1,7 +1,6 @@
 import { Navigate, createBrowserRouter } from "react-router";
 import { RequireAuth } from "./components/RequireAuth";
 import { AppShell } from "./layouts/AppShell";
-import { DashboardPage } from "./pages/DashboardPage";
 import { BusinessDirectoryPage } from "./pages/BusinessDirectoryPage";
 import { BusinessCreatePage } from "./pages/BusinessCreatePage";
 import { BusinessEditPage } from "./pages/BusinessEditPage";
@@ -21,7 +20,8 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: "businesses", element: <BusinessDirectoryPage /> },
-          { path: "dashboard", element: <DashboardPage /> },
+          { path: "contacts", element: <Navigate to="/profile?tab=contacts" replace /> },
+          { path: "dashboard", element: <Navigate to="/businesses" replace /> },
           { path: "profile", element: <ProfilePage /> },
           { path: "businesses/new", element: <BusinessCreatePage /> },
           { path: "businesses/:businessId/edit", element: <BusinessEditPage /> },

@@ -1,10 +1,13 @@
 import { Schema, model } from "mongoose";
 import { DataFieldSpecSchema, IDataFieldSpec } from "./common.schemas";
 
+export type CommunityKind = "organization" | "individual";
+
 export interface ICommunity {
   communityId: string;
   slug: string;
   customDomain?: string;
+  kind?: CommunityKind;
   planTier: "free" | "pro" | "enterprise";
   status: "active" | "pending" | "suspended";
   branding: {
@@ -14,6 +17,7 @@ export interface ICommunity {
     primaryColor: string;
     accentColor: string;
     typography?: string;
+    themeId?: string;
   };
   dependencies: {
     hasChapters: boolean;
@@ -54,6 +58,12 @@ const CommunitySchema = new Schema<ICommunity>(
     communityId: { type: String, required: true, unique: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     customDomain: { type: String, lowercase: true, trim: true },
+    kind: {
+      type: String,
+      enum: ["organization", "individual"],
+      default: "organization",
+      index: true,
+    },
     planTier: {
       type: String,
       enum: ["free", "pro", "enterprise"],
@@ -69,9 +79,10 @@ const CommunitySchema = new Schema<ICommunity>(
       name: { type: String, required: true, trim: true },
       tagline: { type: String, trim: true },
       logoUrl: { type: String, trim: true },
-      primaryColor: { type: String, default: "#1E3A8A" },
-      accentColor: { type: String, default: "#F59E0B" },
-      typography: { type: String, default: "Inter" },
+      primaryColor: { type: String, default: "#C96442" },
+      accentColor: { type: String, default: "#B05730" },
+      typography: { type: String, default: "Fraunces" },
+      themeId: { type: String, default: "warm-linen", trim: true },
     },
     dependencies: {
       hasChapters: { type: Boolean, default: false },

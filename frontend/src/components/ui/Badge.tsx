@@ -1,25 +1,40 @@
-import type { ReactNode } from "react";
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/utils";
 
-type Tone = "neutral" | "primary" | "success";
+const badgeVariants = cva(
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap transition-colors [&>svg]:pointer-events-none [&>svg]:size-3",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground",
+        secondary: "bg-surface-alt text-foreground",
+        soft: "bg-primary-soft text-link",
+        success: "bg-success-soft text-success",
+        info: "bg-info-soft text-info",
+        destructive: "bg-danger-soft text-danger",
+        outline: "border-border bg-page text-ink-muted",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
 
-const TONES: Record<Tone, string> = {
-  neutral: "bg-surface-alt text-ink",
-  primary: "bg-primary-soft text-link",
-  success: "bg-success-soft text-success",
-};
-
-export function Badge({
-  tone = "neutral",
-  children,
-}: {
-  tone?: Tone;
-  children: ReactNode;
-}) {
+function Badge({
+  className,
+  variant,
+  ...props
+}: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONES[tone]}`}
-    >
-      {children}
-    </span>
+      data-slot="badge"
+      className={cn(badgeVariants({ variant }), className)}
+      {...props}
+    />
   );
 }
+
+// eslint-disable-next-line react-refresh/only-export-components
+export { Badge, badgeVariants };
