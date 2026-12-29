@@ -133,33 +133,34 @@ export function Footer() {
               ))}
             </ul>
           </div>
-
-          <nav aria-labelledby={categoriesHeadingId}>
-            <h3
-              id={categoriesHeadingId}
-              className="text-xs font-bold tracking-[0.16em] text-ink-muted uppercase"
-            >
-              Popular categories
-            </h3>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {featured.map((c) => (
-                <li key={c}>
-                  {user ? (
-                    <Link
-                      to={`/businesses?category=${encodeURIComponent(c)}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-primary hover:text-link"
-                    >
-                      <Building2 aria-hidden="true" className="size-3" /> {c}
-                    </Link>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink">
-                      <Building2 aria-hidden="true" className="size-3" /> {c}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </nav>
+          {featured.length > 0 && (
+            <nav aria-labelledby={categoriesHeadingId}>
+              <h3
+                id={categoriesHeadingId}
+                className="text-xs font-bold tracking-[0.16em] text-ink-muted uppercase"
+              >
+                Popular categories
+              </h3>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {featured.map((c) => (
+                  <li key={c}>
+                    {user ? (
+                      <Link
+                        to={`/businesses?category=${encodeURIComponent(c)}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-primary hover:text-link"
+                      >
+                        <Building2 aria-hidden="true" className="size-3" /> {c}
+                      </Link>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink">
+                        <Building2 aria-hidden="true" className="size-3" /> {c}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
 
         <div className="flex flex-col gap-4 border-t border-line py-6 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between">

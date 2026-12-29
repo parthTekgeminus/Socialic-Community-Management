@@ -4,20 +4,19 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
-  KeyRound,
-  MessageCircle,
-  ShieldCheck,
 } from "lucide-react";
-import { BRAND } from "../brand";
+import { CardStack } from "../components/CardStack";
 import { CommunityLogo } from "../components/CommunityLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthStore } from "../stores/useAuthStore";
+import { useTenantStore } from "../stores/useTenantStore";
 
 export function SignInPage() {
   const location = useLocation();
+  const communityName = useTenantStore((s) => s.tenant?.branding.name) ?? "Socialic";
   const [searchParams] = useSearchParams();
   const from = (location.state as { from?: string } | null)?.from;
   const redirectParam = searchParams.get("redirect");
@@ -26,7 +25,7 @@ export function SignInPage() {
       ? from
       : redirectParam?.startsWith("/") && !redirectParam.startsWith("//")
         ? redirectParam
-        : "/businesses";
+        : "/";
 
   const {
     user,
@@ -76,27 +75,11 @@ export function SignInPage() {
 
   return (
     <div className="relative grid min-h-[calc(100dvh-8rem)] overflow-hidden lg:grid-cols-2">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-brand-gradient p-12 text-on-primary lg:flex">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-grid-faint opacity-40"
-        />
-        <CommunityLogo size={44} />
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="relative"
-        >
-          <h1 className="max-w-md text-4xl leading-tight">
-            Welcome to {BRAND.name}
-          </h1>
-          <p className="mt-4 max-w-md text-lg opacity-90">{BRAND.tagline}</p>
-        </motion.div>
-        <p className="relative flex items-center gap-2 text-sm opacity-85">
-          <ShieldCheck aria-hidden="true" className="size-4" /> Your number is
-          only used to sign you in.
+      <aside className="hidden flex-col justify-center gap-10 bg-primary p-12 text-on-primary lg:flex">
+        <p className="max-w-md font-heading text-4xl leading-tight font-bold">
+          Every member's business, one search away.
         </p>
+        <CardStack className="w-full max-w-md" />
       </aside>
 
       <section className="flex items-center justify-center px-4 py-12 sm:px-6">
@@ -121,16 +104,17 @@ export function SignInPage() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 16 }}
                 >
-                  <span className="grid size-14 place-items-center rounded-2xl bg-success-soft text-success">
-                    <MessageCircle aria-hidden="true" className="size-7" />
-                  </span>
-                  <h2 className="mt-5 text-2xl text-ink">
-                    Sign in with WhatsApp
-                  </h2>
+                  <CommunityLogo size={48} />
+                  <h1 className="mt-5 text-3xl text-ink">
+                    Sign in to {communityName}
+                  </h1>
                   <p className="mt-2 text-ink-muted">
-                    Enter your mobile number. We'll send a 6-digit code to your
-                    WhatsApp. New members get an account automatically.
+                    We'll send a 6-digit code to your WhatsApp. If you're new,
+                    this creates your account.
+                    {target !== "/" &&
+                      " You'll then go back to the page you wanted."}
                   </p>
+
                   <div className="mt-6 space-y-1.5">
                     <Label htmlFor="signin-phone">
                       Mobile number{" "}
@@ -198,17 +182,17 @@ export function SignInPage() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -16 }}
                 >
-                  <span className="grid size-14 place-items-center rounded-2xl bg-primary-soft text-link">
-                    <KeyRound aria-hidden="true" className="size-7" />
-                  </span>
-                  <h2 className="mt-5 text-2xl text-ink">Enter your code</h2>
+                  <CommunityLogo size={48} />
+                  <h1 className="mt-5 text-3xl text-ink">Enter your code</h1>
                   <p className="mt-2 text-ink-muted">
                     {challenge.provider === "dev" ? (
                       <>
-                        OTP has been successfully sent to {" "}
+                        Test mode: no WhatsApp message is sent. Use your test
+                        code for{" "}
                         <span className="font-semibold text-ink">
                           {challenge.phone}
                         </span>
+                        .
                       </>
                     ) : (
                       <>

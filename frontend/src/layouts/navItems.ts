@@ -1,4 +1,6 @@
-import { BookUser, Building2, Plus, UserRound } from "lucide-react";
+import { BookUser, Building2, House, Plus, UserRound } from "lucide-react";
+
+const HOME = { to: "/", label: "Home", icon: House };
 
 const DIRECTORY = { to: "/businesses", label: "Directory", icon: Building2 };
 const CONTACTS = {
@@ -10,10 +12,10 @@ const ADD = { to: "/businesses/new", label: "Add", icon: Plus };
 const PROFILE = { to: "/profile", label: "My profile", icon: UserRound };
 
 /** Links in the top bar on computers. */
-export const TOP_NAV = [DIRECTORY, CONTACTS, PROFILE];
+export const TOP_NAV = [HOME, DIRECTORY, CONTACTS, PROFILE];
 
 /** Tabs along the bottom of the screen on phones. */
-export const BOTTOM_TABS = [DIRECTORY, CONTACTS, ADD, PROFILE];
+export const BOTTOM_TABS = [HOME, DIRECTORY, ADD, CONTACTS, PROFILE];
 
 /** Contacts and My profile share a page, so the tab in the URL decides. */
 export function isActive(

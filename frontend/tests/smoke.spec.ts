@@ -607,7 +607,7 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   await expect(mainNav.getByRole("link", { name: "Contacts" })).toBeVisible();
   await expect(mainNav.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
   await expect(mainNav.getByRole("link", { name: "My Profile" })).toBeVisible();
-  await expect(mainNav.getByRole("link", { name: "Home" })).toHaveCount(0);
+  await expect(mainNav.getByRole("link", { name: "Home" })).toBeVisible();
   await expect(page.getByText("Narmada Timber & Crates")).toBeVisible();
   await expect(page.getByText("Unclaimed")).toBeVisible();
 
@@ -752,4 +752,31 @@ test("guests can open a shared business link without seeing phone numbers", asyn
   await expect(
     page.getByRole("link", { name: "Message on WhatsApp" }),
   ).toHaveAttribute("href", /wa\.me\/919800000002/);
+});
+
+
+test("members land on their own home and can search from it", async ({
+  page,
+}) => {
+  await setupMockApi(page);
+
+  await page.goto("/sign-in");
+  await page.getByLabel("Mobile number").fill("9800000001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Aarav/ }),
+  ).toBeVisible();
+  await expect(page.getByText("2 of 3 done")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Make your business card" }).first(),
+  ).toHaveAttribute("href", "/businesses/new");
+
+  await page.getByLabel("What are you looking for?").fill("wooden boxes");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/\/businesses\?q=wooden%20boxes$/);
+  await expect(page.getByText("Narmada Timber & Crates")).toBeVisible();
 });

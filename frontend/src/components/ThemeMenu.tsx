@@ -8,7 +8,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DEFAULT_PRESET_ID, THEME_PRESETS } from "../theme/presets";
+import { THEME_PRESETS } from "../theme/presets";
+import { resolveTheme } from "@/theme/resolveTheme";
 import { THEME_PRESET_IDS } from "../theme/types";
 import { useThemeStore } from "../stores/useThemeStore";
 
@@ -19,6 +20,7 @@ export function ThemeMenu() {
   const setPreview = useThemeStore((s) => s.setPreview);
 
   const activeId = previewId ?? resolved.presetId;
+  const communityId = useThemeStore((s) => resolveTheme(s.branding).presetId);
 
   return (
     <DropdownMenu>
@@ -36,7 +38,7 @@ export function ThemeMenu() {
         <DropdownMenuRadioGroup
           value={activeId}
           onValueChange={(value) =>
-            setPreview(value === DEFAULT_PRESET_ID ? null : value)
+            setPreview(value === communityId ? null : value)
           }
         >
           {THEME_PRESET_IDS.map((id) => {

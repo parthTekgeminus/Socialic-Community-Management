@@ -1,0 +1,272 @@
+import { Link } from "react-router";
+import {
+  ArrowRight,
+  Check,
+  MessageCircle,
+  Pencil,
+  Plus,
+} from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { BusinessCard } from "../components/BusinessCard";
+import { BusinessCardGrid } from "../components/BusinessCardGrid";
+import { CategoryTiles } from "../components/CategoryTiles";
+import { SearchBox } from "../components/SearchBox";
+import { useBusinessesQuery } from "../hooks/useBusinessesQuery";
+import { useContactsQuery } from "../hooks/useContactsQuery";
+import { useAuthStore } from "../stores/useAuthStore";
+import { useTenantStore } from "../stores/useTenantStore";
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  return hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+/** The member's own visiting card, ready to share. */
+function MyCard() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const query = useBusinessesQuery({ mine: true, limit: 20, accessToken });
+  const total = query.data?.total ?? 0;
+  const business = query.data?.items[0];
+
+  if (query.isPending) {
+    return <Skeleton className="aspect-5/3 w-full max-w-lg rounded-card" />;
+  }
+
+  if (query.isError) {
+    return (
+      <p role="alert" className="text-ink-muted">
+        Couldn't load your card.{" "}
+        <button
+          type="button"
+          onClick={() => void query.refetch()}
+          className="font-semibold text-link hover:underline"
+        >
+          Try again
+        </button>
+      </p>
+    );
+  }
+
+  if (!business) {
+    return (
+      <Link
+        to="/businesses/new"
+        className="flex aspect-5/3 w-full max-w-lg flex-col justify-between rounded-card border-2 border-dashed border-ink-muted/50 p-5 text-ink transition-colors hover:border-link hover:bg-primary-soft"
+      >
+        <Plus aria-hidden="true" className="size-8 text-link" />
+        <span>
+          <span className="block font-heading text-2xl font-bold">
+            Make your business card
+          </span>
+          <span className="mt-1 block text-ink-muted">
+            Members can then find you, call you and share you.
+          </span>
+        </span>
+      </Link>
+    );
+  }
+
+  const path = `/businesses/${encodeURIComponent(business.businessId)}`;
+  const shareText = `${business.businessName}\n${window.location.origin}${path}`;
+
+  return (
+    <div className="max-w-lg">
+      <BusinessCard
+        name={business.businessName}
+        category={business.category}
+        tagline={business.tagline}
+        city={business.addresses[0]?.city}
+        verified={business.isVerified}
+        to={path}
+      />
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {business.publicationStatus === "published" ? (
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants({ size: "lg" }))}
+          >
+            <MessageCircle aria-hidden="true" /> Share on WhatsApp
+          </a>
+        ) : (
+          <p className="text-sm text-info">
+            Waiting for approval. You can share it once it's live.
+          </p>
+        )}
+        <Link
+          to={`${path}/edit`}
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+        >
+          <Pencil aria-hidden="true" /> Edit
+        </Link>
+        {total > 1 && (
+          <Link
+            to="/profile"
+            className="ml-1 text-sm font-semibold text-link hover:underline"
+          >
+            See all {total} of your cards
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Setup steps first. Once they're all done, handy shortcuts instead. */
+function NextSteps() {
+  const user = useAuthStore((s) => s.user);
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const mine = useBusinessesQuery({ mine: true, limit: 20, accessToken });
+  const contacts = useContactsQuery({ limit: 1, accessToken });
+
+  if (!user || !mine.isSuccess || !contacts.isSuccess) return null;
+
+  const isAdmin = user.role === "community_admin" || user.role === "super_admin";
+  const contactCount = contacts.data.total;
+  const setup = [
+    {
+      label: "Complete your profile",
+      to: "/profile",
+      done: user.isProfileSubmitted,
+    },
+    {
+      label: "Make your business card",
+      to: "/businesses/new",
+      done: mine.data.total > 0,
+    },
+    {
+      label: "Bring in your contacts",
+      to: "/profile?tab=contacts",
+      done: contactCount > 0,
+    },
+  ];
+  const shortcuts = [
+    {
+      label: `Open your contacts (${contactCount})`,
+      to: "/profile?tab=contacts",
+      done: false,
+    },
+    { label: "Add another business", to: "/businesses/new", done: false },
+    ...(isAdmin
+      ? [
+          {
+            label: "Add a business for a member",
+            to: "/businesses/new?mode=on-behalf",
+            done: false,
+          },
+        ]
+      : []),
+  ];
+
+  const doneCount = setup.filter((step) => step.done).length;
+  const settingUp = doneCount < setup.length;
+
+  return (
+    <section>
+      <h2 className="mb-4 text-2xl text-ink">
+        {settingUp ? "Finish setting up" : "Shortcuts"}
+      </h2>
+      <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+        {(settingUp ? setup : shortcuts).map((step) => (
+          <li key={step.label}>
+            {step.done ? (
+              <p className="flex items-center gap-3 p-4 text-ink-muted">
+                {step.label}
+                <Check
+                  aria-label="Done"
+                  className="ml-auto size-5 text-success"
+                />
+              </p>
+            ) : (
+              <Link
+                to={step.to}
+                className="flex items-center gap-3 p-4 font-semibold text-ink transition-colors hover:bg-primary-soft"
+              >
+                {step.label}
+                <ArrowRight
+                  aria-hidden="true"
+                  className="ml-auto size-5 text-link"
+                />
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+      {settingUp && (
+        <p className="mt-3 text-sm text-ink-muted">
+          {doneCount} of {setup.length} done
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** What members see first after signing in. */
+export function MemberHome() {
+  const user = useAuthStore((s) => s.user);
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const tenant = useTenantStore((s) => s.tenant);
+  const directory = useBusinessesQuery({ limit: 12, accessToken });
+
+  if (!user || !tenant) return null;
+
+  const announcement = tenant.feedConfig?.announcementText;
+  const others = (directory.data?.items ?? [])
+    .filter((item) => item.ownerUid !== user.uid)
+    .slice(0, 6)
+    .map((item) => ({ ...item, city: item.addresses[0]?.city }));
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-12 px-4 py-6 sm:px-6">
+      <section className="rounded-card bg-primary px-5 py-8 text-on-primary sm:px-10 sm:py-12">
+        <h1 className="text-3xl sm:text-4xl">
+          {greeting()}
+          {user.firstName && `, ${user.firstName}`}
+        </h1>
+        <p className="mt-2 mb-6 text-lg">
+          What do you need from {tenant.branding.name} today?
+        </p>
+        <div className="max-w-2xl">
+          <SearchBox />
+        </div>
+      </section>
+
+      {announcement && (
+        <p className="rounded-card bg-info-soft p-4 text-info">
+          {announcement}
+        </p>
+      )}
+
+      <div className="grid gap-10 lg:grid-cols-2">
+        <section>
+          <h2 className="mb-4 text-2xl text-ink">Your card</h2>
+          <MyCard />
+        </section>
+        <NextSteps />
+      </div>
+
+      <CategoryTiles title="Browse by trade" />
+
+      {others.length > 0 && (
+        <section>
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="text-2xl text-ink">
+              Businesses in {tenant.branding.name}
+            </h2>
+            <Link
+              to="/businesses"
+              className="font-semibold text-link hover:underline"
+            >
+              See all businesses
+            </Link>
+          </div>
+          <BusinessCardGrid items={others} />
+        </section>
+      )}
+    </div>
+  );
+}

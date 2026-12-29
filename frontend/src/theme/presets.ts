@@ -8,8 +8,8 @@ export const DEFAULT_PRESET_ID: ThemePresetId = "peacock";
 
 /** Map removed legacy preset IDs to the clean flat default so existing communities keep working. */
 export const LEGACY_PRESET_ALIASES: Record<string, ThemePresetId> = {
-  "warm-linen": "modern-minimal",
-  blueprint: "modern-minimal",
+  "warm-linen": "peacock",
+  blueprint: "peacock",
 };
 
 /**
