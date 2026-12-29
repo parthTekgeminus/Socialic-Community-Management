@@ -2,9 +2,7 @@ import { useState, type SubmitEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  BadgeCheck,
   Building2,
-  MapPin,
   Plus,
   Search,
   Sparkles,
@@ -17,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { BusinessCardGrid } from "@/components/BusinessCardGrid";
 import { BusinessDetailDialog } from "../components/BusinessDetailDialog";
 import { getApiErrorMessage } from "../services/apiClient";
 import {
@@ -54,7 +53,7 @@ function IdleSearchBar({
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-10rem)] max-w-2xl flex-col items-center justify-center px-4 py-12 text-center sm:px-6">
+    <div className="mx-auto flex max-w-2xl flex-col items-center justify-center py-12 text-center">
       <h1 className="font-heading text-4xl font-bold tracking-tight text-ink sm:text-5xl">
         {communityName}
       </h1>
@@ -293,11 +292,16 @@ export function BusinessDirectoryPage() {
     staleTime: 5 * 60_000,
   });
 
-  // Fetch only the total count for the idle screen (no listings rendered).
-  const countQuery = useQuery({
-    queryKey: ["businesses-count", tenant?.communityId ?? ""],
+  // First page of businesses, shown as cards before anyone searches.
+  const browseQuery = useQuery({
+    queryKey: [
+      "businesses",
+      "browse", 
+      tenant?.communityId ?? "",
+      accessToken ? "auth" : "anon",
+    ],
     queryFn: ({ signal }) =>
-      listBusinesses({ page: 1, limit: 1, accessToken, signal }),
+      listBusinesses({ page: 1, limit: 12, accessToken, signal }),
     enabled: Boolean(tenant),
     staleTime: 60_000,
   });
@@ -326,7 +330,7 @@ export function BusinessDirectoryPage() {
   });
 
   const categories = taxonomiesQuery.data?.categories ?? [];
-  const totalCount = countQuery.data?.total ?? 0;
+  const totalCount = browseQuery.data?.total ?? 0;
 
   const applySearch = (next: {
     q?: string;
@@ -354,16 +358,62 @@ export function BusinessDirectoryPage() {
       });
   };
 
+    const detailDialog = (
+    <BusinessDetailDialog
+      business={selectedBusiness}
+      onClose={() => setSelectedBusiness(null)}
+      onBusinessClaimed={(updated) => {
+        setSelectedBusiness(updated);
+        void queryClient.invalidateQueries({ queryKey: ["businesses"] });
+        void queryClient.invalidateQueries({ queryKey: ["ai-search"] });
+      }}
+    />
+  );
+
   if (!hasSearch) {
+    const browseItems = (browseQuery.data?.items ?? []).map((item) => ({
+      ...item,
+      city: item.addresses[0]?.city,
+    }));
+
     return (
-      <IdleSearchBar
-        communityName={communityName}
-        categories={categories}
-        isAdmin={isAdmin}
-        totalCount={totalCount}
-        countLoading={countQuery.isLoading}
-        onSearch={applySearch}
-      />
+      <div className="mx-auto max-w-7xl space-y-6 px-4 pb-12 sm:px-6">
+        <IdleSearchBar
+          communityName={communityName}
+          categories={categories}
+          isAdmin={isAdmin}
+          totalCount={totalCount}
+          countLoading={browseQuery.isLoading}
+          onSearch={applySearch}
+        />
+
+        {(detailError || browseQuery.isError) && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {detailError ??
+                getApiErrorMessage(
+                  browseQuery.error,
+                  "Could not load businesses.",
+                )}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {browseQuery.isLoading ? (
+          <div
+            aria-busy="true"
+            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="aspect-5/3 rounded-card" />
+            ))}
+          </div>
+        ) : (
+          <BusinessCardGrid items={browseItems} onOpen={handleOpenBusiness} />
+        )}
+
+        {detailDialog}
+      </div>
     );
   }
 
@@ -371,7 +421,7 @@ export function BusinessDirectoryPage() {
   const results = aiResponse?.results ?? [];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
       <ResultsSearchBar
         key={`${activeQuery}|${activeCategory}|${activeCity}`}
         communityName={communityName}
@@ -463,72 +513,12 @@ export function BusinessDirectoryPage() {
               filters.
             </div>
           ) : (
-            <ol className="space-y-6">
-              {results.map((item, idx) => (
-                <li key={item.businessId} className="max-w-2xl space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                    <span>[{idx + 1}]</span>
-                    <span>{item.category}</span>
-                    {item.subCategory && (
-                      <>
-                        <span>·</span>
-                        <span>{item.subCategory}</span>
-                      </>
-                    )}
-                    {item.city && (
-                      <>
-                        <span>·</span>
-                        <span className="inline-flex items-center gap-0.5">
-                          <MapPin aria-hidden="true" className="size-3" />
-                          {item.city}
-                        </span>
-                      </>
-                    )}
-                    {item.claimStatus === "unclaimed" && (
-                      <Badge variant="outline" className="text-[10px]">
-                        Unclaimed
-                      </Badge>
-                    )}
-                  </div>
-
-                  <h2 className="font-heading text-lg font-semibold leading-snug">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenBusiness(item.businessId)}
-                      className="inline-flex items-center gap-1.5 text-left text-link hover:underline"
-                    >
-                      <span>{item.businessName}</span>
-                      {item.isVerified && (
-                        <BadgeCheck
-                          aria-label="Verified"
-                          className="size-4 shrink-0 text-success"
-                        />
-                      )}
-                    </button>
-                  </h2>
-
-                  <p className="line-clamp-2 text-sm leading-relaxed text-ink-muted">
-                    {item.tagline || item.description}
-                  </p>
-                </li>
-              ))}
-            </ol>
+            <BusinessCardGrid items={results} onOpen={handleOpenBusiness} />
           )}
         </div>
       ) : null}
 
-      <BusinessDetailDialog
-        business={selectedBusiness}
-        onClose={() => setSelectedBusiness(null)}
-        onBusinessClaimed={(updated) => {
-          setSelectedBusiness(updated);
-          void queryClient.invalidateQueries({ queryKey: ["businesses"] });
-          void queryClient.invalidateQueries({
-            queryKey: ["businesses-count"],
-          });
-          void queryClient.invalidateQueries({ queryKey: ["ai-search"] });
-        }}
-      />
+      {detailDialog}
     </div>
   );
 }

@@ -42,6 +42,17 @@ export const FONT_DEFINITIONS: Record<FontId, FontDefinition> = {
     stack: '"Fraunces", Georgia, "Times New Roman", serif',
     category: "serif",
   },
+  anek: {
+    label: "Anek",
+    stack:
+      '"Anek Latin Variable", "Anek Devanagari Variable", "Anek Gujarati Variable", system-ui, sans-serif',
+    category: "sans",
+  },
+  mukta: {
+    label: "Mukta",
+    stack: '"Mukta", "Mukta Vaani", system-ui, sans-serif',
+    category: "sans",
+  },
 };
 
 export const FONT_STACKS: Record<FontId, string> = {
@@ -52,6 +63,8 @@ export const FONT_STACKS: Record<FontId, string> = {
   outfit: FONT_DEFINITIONS.outfit.stack,
   "dm-sans": FONT_DEFINITIONS["dm-sans"].stack,
   fraunces: FONT_DEFINITIONS.fraunces.stack,
+  anek: FONT_DEFINITIONS.anek.stack,
+  mukta: FONT_DEFINITIONS.mukta.stack,
 };
 
 // Each font splits into its own Vite chunk so communities only download the fonts they activate.
@@ -110,14 +123,29 @@ const LOADERS: Record<FontId, () => Promise<unknown>> = {
       import("@fontsource/fraunces/latin-700.css"),
       import("@fontsource/fraunces/latin-800.css"),
     ]),
+  anek: () =>
+    Promise.all([
+      import("@fontsource-variable/anek-latin/wdth.css"),
+      import("@fontsource-variable/anek-devanagari/wdth.css"),
+      import("@fontsource-variable/anek-gujarati/wdth.css"),
+    ]),
+  mukta: () =>
+    Promise.all([
+      import("@fontsource/mukta/latin-400.css"),
+      import("@fontsource/mukta/latin-600.css"),
+      import("@fontsource/mukta/latin-700.css"),
+      import("@fontsource/mukta/devanagari-400.css"),
+      import("@fontsource/mukta/devanagari-600.css"),
+      import("@fontsource/mukta-vaani/gujarati-400.css"),
+      import("@fontsource/mukta-vaani/gujarati-600.css"),
+    ]),
 };
 
 const requested = new Set<FontId>();
 
 export function isFontId(value: unknown): value is FontId {
   return (
-    typeof value === "string" &&
-    (FONT_IDS as readonly string[]).includes(value)
+    typeof value === "string" && (FONT_IDS as readonly string[]).includes(value)
   );
 }
 

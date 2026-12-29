@@ -6,6 +6,8 @@ export const FONT_IDS = [
   "outfit",
   "dm-sans",
   "fraunces",
+  "anek",
+  "mukta",
 ] as const;
 export type FontId = (typeof FONT_IDS)[number];
 
@@ -16,6 +18,7 @@ export const COLOR_SCHEMES = ["light", "dark"] as const;
 export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 
 export const THEME_PRESET_IDS = [
+  "peacock",
   "modern-minimal",
   "graphite",
   "vercel-light",

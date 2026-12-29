@@ -8,7 +8,6 @@ import {
   MapPin,
   ScanLine,
   ShoppingBag,
-  Sparkles,
 } from "lucide-react";
 import { BRAND } from "../brand";
 import { useAuthStore } from "../stores/useAuthStore";
@@ -28,7 +27,6 @@ const PUBLIC_PLATFORM = [
 ];
 
 const ROADMAP = [
-  { icon: Sparkles, label: "AI-powered search" },
   { icon: ScanLine, label: "Visiting-card scanner" },
   { icon: ShoppingBag, label: "Group buying" },
 ];

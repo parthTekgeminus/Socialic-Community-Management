@@ -444,6 +444,40 @@ async function setupMockApi(
         },
       });
     }
+        if (path === "/api/search" && method === "POST") {
+      const body = request.postDataJSON() as {
+        query: string;
+        category?: string;
+      };
+      const results = businesses
+        .filter((b) => !body.category || b.category === body.category)
+        .map((b) => ({
+          businessId: b.businessId,
+          businessName: b.businessName,
+          category: b.category,
+          subCategory: "",
+          tagline: b.tagline ?? "",
+          description: "",
+          city: b.addresses[0]?.city ?? "",
+          isVerified: b.isVerified,
+          claimStatus: b.claimStatus ?? "claimed",
+          score: 1,
+        }));
+
+      return route.fulfill({
+        json: {
+          query: body.query,
+          overview: "Matching businesses in this community.",
+          results,
+          citations: [],
+          meta: {
+            embeddingModel: "mock",
+            summaryModel: "mock",
+            fallbackUsed: true,
+          },
+        },
+      });
+    }
 
     if (path === "/api/businesses" && method === "GET") {
       const q = url.searchParams.get("q")?.toLowerCase() ?? "";
@@ -546,10 +580,10 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
 
   // 2. Theme preset switching updates document root tokens cleanly.
   await page.getByRole("button", { name: "Choose color theme" }).click();
-  await page.getByRole("menuitemradio", { name: "Obsidian Copper" }).click();
+  await page.getByRole("menuitemradio", { name: "Graphite" }).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-theme",
-    "obsidian-copper",
+    "graphite",
   );
   await page.getByRole("menuitemradio", { name: "Modern Minimal" }).click();
   await expect(page.locator("html")).toHaveAttribute(
@@ -570,15 +604,15 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   await expect(page).toHaveURL(/\/businesses\?category=Packaging/);
   const mainNav = page.getByRole("navigation", { name: "Main" });
   await expect(mainNav.getByRole("link", { name: "Directory" })).toBeVisible();
-  await expect(mainNav.getByRole("link", { name: "Contacts" })).toHaveCount(0);
+  await expect(mainNav.getByRole("link", { name: "Contacts" })).toBeVisible();
   await expect(mainNav.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
-  await expect(mainNav.getByRole("link", { name: "Profile" })).toHaveCount(0);
+  await expect(mainNav.getByRole("link", { name: "My Profile" })).toBeVisible();
   await expect(mainNav.getByRole("link", { name: "Home" })).toHaveCount(0);
   await expect(page.getByText("Narmada Timber & Crates")).toBeVisible();
-  await expect(page.getByText("Listed by Socialic")).toBeVisible();
+  await expect(page.getByText("Unclaimed")).toBeVisible();
 
   // Claim an unclaimed community-listed business using masked-phone OTP flow.
-  await page.getByRole("button", { name: "Details for Surya Steel Works" }).click();
+  await page.getByRole("button", { name: "Surya Steel Works" }).click();
   await expect(page.getByText("Is this your business?")).toBeVisible();
   await page.getByRole("button", { name: "Claim it" }).click();
   await page.getByRole("button", { name: "Send verification code" }).click();
@@ -590,7 +624,7 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   ).toBeVisible();
   await page.getByRole("button", { name: "View listing" }).click();
   await page.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByText("Listed by Socialic")).toHaveCount(0);
+  await expect(page.getByText("Unclaimed")).toHaveCount(0);
 
   // 5. Create a business listing from the account menu.
   await page.getByRole("button", { name: "Account menu" }).click();

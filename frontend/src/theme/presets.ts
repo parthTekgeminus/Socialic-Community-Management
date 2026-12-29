@@ -4,7 +4,7 @@ import {
   type ThemePresetId,
 } from "./types";
 
-export const DEFAULT_PRESET_ID: ThemePresetId = "modern-minimal";
+export const DEFAULT_PRESET_ID: ThemePresetId = "peacock";
 
 /** Map removed legacy preset IDs to the clean flat default so existing communities keep working. */
 export const LEGACY_PRESET_ALIASES: Record<string, ThemePresetId> = {
@@ -17,6 +17,31 @@ export const LEGACY_PRESET_ALIASES: Record<string, ThemePresetId> = {
  * https://tweakcn.com/r/themes/<slug>.json (modern-minimal, graphite, vercel, supabase).
  */
 export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
+  peacock: {
+    id: "peacock",
+    name: "Peacock",
+    description: "Deep teal with marigold highlights. The Socialic default.",
+    scheme: "light",
+    palette: {
+      primary: "#0B5D5E",
+      accent: "#FFB81C",
+      bg: "#FFFFFF",
+      surface: "#FFFFFF",
+      surfaceAlt: "#EAF4F1",
+      ink: "#10201F",
+      inkMuted: "#4B605E",
+      line: "#D3E1DE",
+      info: "#1F5FA8",
+      success: "#1B7A3D",
+      danger: "#C0322B",
+    },
+    headingFont: "anek",
+    bodyFont: "mukta",
+    headingWeight: 700,
+    buttonShape: "rounded",
+    cardRadiusPx: 14,
+    cardShadow: "0 1px 2px rgba(16,32,31,0.08), 0 8px 24px rgba(16,32,31,0.08)",
+  },
   "modern-minimal": {
     id: "modern-minimal",
     name: "Modern Minimal",
@@ -41,8 +66,7 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
     headingWeight: 700,
     buttonShape: "rounded",
     cardRadiusPx: 6,
-    cardShadow:
-      "0 1px 3px 0 rgba(0,0,0,0.08), 0 1px 2px -1px rgba(0,0,0,0.06)",
+    cardShadow: "0 1px 3px 0 rgba(0,0,0,0.08), 0 1px 2px -1px rgba(0,0,0,0.06)",
   },
   graphite: {
     id: "graphite",
