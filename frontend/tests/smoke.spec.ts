@@ -231,6 +231,57 @@ async function setupMockApi(
       return route.fulfill({ json: MOCK_TENANT });
     }
 
+        if (path === "/api/platform/communities" && method === "GET") {
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              communityId: "comm_surat_01",
+              slug: "surat-traders",
+              kind: "organization",
+              name: "Surat Traders",
+              tagline: "Textile businesses in Surat",
+              themeId: "peacock",
+              hasChapters: false,
+              publicDirectory: true,
+              signInUrl: "http://surat-traders.localhost:5173/sign-in",
+            },
+          ],
+        },
+      });
+    }
+
+    if (path === "/api/platform/otp/request" && method === "POST") {
+      return route.fulfill({
+        json: {
+          challengeId: "otp_platform_01",
+          phone: "+919800000001",
+          expiresAt: new Date(Date.now() + 300_000).toISOString(),
+          provider: "dev",
+        },
+      });
+    }
+
+    if (path === "/api/platform/communities/signup" && method === "POST") {
+      const payload = request.postDataJSON() as { name: string; slug: string };
+      return route.fulfill({
+        status: 201,
+        json: {
+          community: {
+            ...MOCK_TENANT,
+            slug: payload.slug,
+            branding: { ...MOCK_TENANT.branding, name: payload.name },
+          },
+          admin: {
+            uid: "usr_owner_01",
+            phone: "+919800000001",
+            role: "community_admin",
+          },
+          redirectUrl: `http://${payload.slug}.localhost:5173/sign-in`,
+        },
+      });
+    }
+
     if (path === "/api/tenant/taxonomies" && method === "GET") {
       return route.fulfill({ json: MOCK_TAXONOMIES });
     }
@@ -779,4 +830,64 @@ test("members land on their own home and can search from it", async ({
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/\/businesses\?q=wooden%20boxes$/);
   await expect(page.getByText("Narmada Timber & Crates")).toBeVisible();
+});
+
+
+test("someone can start a community one step at a time", async ({ page }) => {
+  await setupMockApi(page);
+
+  await page.goto("/get-started");
+  await expect(page.getByRole("link", { name: /Surat Traders/ })).toBeVisible();
+  await page.getByRole("link", { name: "Start a community" }).click();
+  await page.getByRole("button", { name: /A group/ }).click();
+
+  // An address that is already used is caught straight away.
+  await page.getByLabel("Name", { exact: true }).fill("Surat Traders");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("alert")).toContainText("is taken");
+
+  // Hyphens can be typed by hand.
+  await page.getByLabel("Web address").fill("");
+  await page.getByLabel("Web address").pressSequentially("surat-textile-club");
+  await expect(page.getByLabel("Web address")).toHaveValue(
+    "surat-textile-club",
+  );
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  // The browser's Back button goes back one step and keeps the answers.
+  await expect(
+    page.getByRole("heading", { name: "Choose your colours" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "Surat Traders",
+  );
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await page.getByRole("radio", { name: "Graphite" }).check({ force: true });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /Members only/ }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await page.getByLabel("First name").fill("Aarav");
+  await page.getByLabel("Last name").fill("Shah");
+  await page.getByLabel("WhatsApp number").fill("9800000001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+
+  const signup = page.waitForRequest("**/api/platform/communities/signup");
+  await page.getByRole("button", { name: "Create community" }).click();
+  expect((await signup).postDataJSON()).toMatchObject({
+    kind: "organization",
+    slug: "surat-textile-club",
+    themeId: "graphite",
+    publicDirectory: false,
+    firstName: "Aarav",
+  });
+  await expect(
+    page.getByRole("heading", { name: "Surat Traders is live" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open and sign in" }),
+  ).toHaveAttribute("href", "http://surat-textile-club.localhost:5173/sign-in");
 });

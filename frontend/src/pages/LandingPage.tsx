@@ -45,7 +45,7 @@ export function LandingPage() {
               <MessageCircle aria-hidden="true" /> Sign in with WhatsApp
             </Link>
             <Link
-              to="/get-started"
+              to="/get-started?step=kind"
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
                 "h-12 text-base",
