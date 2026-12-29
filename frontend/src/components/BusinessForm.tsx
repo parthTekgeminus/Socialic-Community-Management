@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type SubmitEvent } from "react";
 import { Link } from "react-router";
 import {
   AlertCircle,
@@ -131,7 +131,7 @@ export function BusinessForm({
     setForm((current) => ({ ...current, [key]: value }));
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (categories.length === 0 || entityTypes.length === 0) {
       setError(

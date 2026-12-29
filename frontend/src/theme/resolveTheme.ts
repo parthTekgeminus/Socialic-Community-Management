@@ -34,7 +34,7 @@ function isButtonShape(value: unknown): value is ButtonShape {
  *
  * - `branding.themeId` picks a preset; `branding.themeOverrides` tweaks colors,
  *   fonts, or button shape.
- * - Communities without a `themeId` default directly to Warm Linen.
+ * - Communities without a `themeId` default directly to Modern Minimal.
  * - `previewId` (theme menu or `?theme=...`) overrides tenant choices and
  *   ignores overrides so each preset renders cleanly as designed.
  */

@@ -7,35 +7,35 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Theme tokens. The values below match the Warm Linen default preset so
+ * Theme tokens. The values below match the Modern Minimal default preset so
  * the first paint is correct; src/theme/applyTheme.ts overwrites them per community.
  * Components must use the semantic utilities below (bg-surface, text-ink,
  * bg-primary, ...) and never raw colours, so every preset works everywhere.
  */
 :root {
-  --c-primary: #c96442;
-  --c-primary-fill: #b05730;
+  --c-primary: #3b82f6;
+  --c-primary-fill: #2563eb;
   --c-on-primary: #ffffff;
-  --c-link: #b05730;
-  --c-brand-text: #c96442;
-  --c-accent: #b05730;
-  --c-bg: #faf9f5;
+  --c-link: #1d4ed8;
+  --c-brand-text: #1d4ed8;
+  --c-accent: #6b7280;
+  --c-bg: #ffffff;
   --c-surface: #ffffff;
-  --c-surface-alt: #e9e6dc;
-  --c-ink: #3d3929;
-  --c-ink-muted: #66645d;
-  --c-line: #dad9d4;
+  --c-surface-alt: #f3f4f6;
+  --c-ink: #333333;
+  --c-ink-muted: #6b7280;
+  --c-line: #e5e7eb;
   --c-info: #0369a1;
-  --c-success: #2e6f4e;
-  --c-danger: #b42318;
-  --f-heading: "Fraunces", Georgia, "Times New Roman", serif;
+  --c-success: #15803d;
+  --c-danger: #dc2626;
+  --f-heading: "Inter", Helvetica, Arial, sans-serif;
   --f-body: "Inter", Helvetica, Arial, sans-serif;
   --w-heading: 700;
   --r-button: 10px;
   --r-field: 8px;
-  --r-card: 8px;
+  --r-card: 6px;
   --sh-card:
-    0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+    0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
 
   /* Derived tints follow whichever colours are active. */
   --c-primary-hover: color-mix(in oklab, var(--c-primary-fill) 86%, black);
@@ -201,47 +201,17 @@
   }
 }
 
-/* Decorative layers shared by the shell and the home page; they follow the active theme. */
+/* Flat non-gradient utility overrides kept as class aliases so every surface stays solid. */
 @utility bg-hero-glow {
-  background:
-    radial-gradient(
-      60% 60% at 15% 10%,
-      color-mix(in oklab, var(--c-primary) 22%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      50% 50% at 90% 20%,
-      color-mix(in oklab, var(--c-accent) 22%, transparent),
-      transparent 70%
-    );
+  background: none;
 }
 @utility bg-grid-faint {
-  background-image:
-    linear-gradient(
-      color-mix(in oklab, var(--c-ink) 6%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--c-ink) 6%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  background-image: none;
 }
 @utility text-gradient-brand {
-  background-image: linear-gradient(
-    100deg,
-    var(--c-brand-text),
-    var(--c-accent)
-  );
-  background-clip: text;
-  color: transparent;
+  color: var(--c-brand-text);
+  background: none;
 }
 @utility bg-brand-gradient {
-  background-image: linear-gradient(
-    120deg,
-    var(--c-primary-fill),
-    color-mix(in oklab, var(--c-primary-fill) 55%, var(--c-accent))
-  );
+  background: var(--c-primary-fill);
 }

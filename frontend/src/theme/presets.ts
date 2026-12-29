@@ -4,182 +4,28 @@ import {
   type ThemePresetId,
 } from "./types";
 
-export const DEFAULT_PRESET_ID: ThemePresetId = "warm-linen";
+export const DEFAULT_PRESET_ID: ThemePresetId = "modern-minimal";
 
-/** Optional alias map for renamed preset slugs (unknown ids fall back to default). */
-export const LEGACY_PRESET_ALIASES: Record<string, ThemePresetId> = {};
+/** Map removed legacy preset IDs to the clean flat default so existing communities keep working. */
+export const LEGACY_PRESET_ALIASES: Record<string, ThemePresetId> = {
+  "warm-linen": "modern-minimal",
+  blueprint: "modern-minimal",
+};
 
+/**
+ * Six flat, solid-color, non-gradient presets converted verbatim from
+ * https://tweakcn.com/r/themes/<slug>.json (modern-minimal, graphite, vercel, supabase).
+ */
 export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
-  "warm-linen": {
-    id: "warm-linen",
-    name: "Warm Linen",
+  "modern-minimal": {
+    id: "modern-minimal",
+    name: "Modern Minimal",
     description:
-      "Warm linen backdrop with muted terracotta accents, Fraunces headings, Inter body copy, and crisp 8px cards.",
-    scheme: "light",
-    palette: {
-      primary: "#C96442",
-      accent: "#B05730",
-      bg: "#FAF9F5",
-      surface: "#FFFFFF",
-      surfaceAlt: "#E9E6DC",
-      ink: "#3D3929",
-      inkMuted: "#66645D",
-      line: "#DAD9D4",
-      info: "#0369A1",
-      success: "#2E6F4E",
-      danger: "#B42318",
-    },
-    headingFont: "fraunces",
-    bodyFont: "inter",
-    headingWeight: 700,
-    buttonShape: "rounded",
-    cardRadiusPx: 8,
-    cardShadow:
-      "0 1px 3px 0 rgba(0,0,0,0.10), 0 1px 2px -1px rgba(0,0,0,0.10)",
-  },
-  "charcoal-clay": {
-    id: "charcoal-clay",
-    name: "Charcoal Clay",
-    description:
-      "Warm charcoal surfaces with soft clay-orange highlights, Fraunces headings, Inter body copy, and 8px cards.",
-    scheme: "dark",
-    palette: {
-      primary: "#D97757",
-      accent: "#C96442",
-      bg: "#262624",
-      surface: "#30302E",
-      surfaceAlt: "#1F1E1D",
-      ink: "#E5E2D9",
-      inkMuted: "#B7B5A9",
-      line: "#3E3E38",
-      info: "#7DD3FC",
-      success: "#6EE7B7",
-      danger: "#F87171",
-    },
-    headingFont: "fraunces",
-    bodyFont: "inter",
-    headingWeight: 700,
-    buttonShape: "rounded",
-    cardRadiusPx: 8,
-    cardShadow:
-      "0 1px 3px 0 rgba(0,0,0,0.28), 0 1px 2px -1px rgba(0,0,0,0.20)",
-  },
-  "golden-slate": {
-    id: "golden-slate",
-    name: "Golden Slate",
-    description:
-      "Clean white canvas with vivid golden amber highlights, Inter typography, and subtle crisp elevation.",
-    scheme: "light",
-    palette: {
-      primary: "#F59E0B",
-      accent: "#B45309",
-      bg: "#FFFFFF",
-      surface: "#FFFFFF",
-      surfaceAlt: "#F3F4F6",
-      ink: "#262626",
-      inkMuted: "#6B7280",
-      line: "#E5E7EB",
-      info: "#0369A1",
-      success: "#15803D",
-      danger: "#B91C1C",
-    },
-    headingFont: "inter",
-    bodyFont: "inter",
-    headingWeight: 700,
-    buttonShape: "rounded",
-    cardRadiusPx: 6,
-    cardShadow:
-      "0 4px 8px -1px rgba(0,0,0,0.10), 0 1px 2px -2px rgba(0,0,0,0.10)",
-  },
-  "cotton-rose": {
-    id: "cotton-rose",
-    name: "Cotton Rose",
-    description:
-      "Soft rose backdrop with buttercream cards, berry borders, cool aqua accents, and bold offset shadows.",
-    scheme: "light",
-    palette: {
-      primary: "#D04F99",
-      accent: "#8ACFD1",
-      bg: "#F6E6EE",
-      surface: "#FDEDC9",
-      surfaceAlt: "#B2E1EB",
-      ink: "#333333",
-      inkMuted: "#595959",
-      line: "#D04F99",
-      info: "#0369A1",
-      success: "#15803D",
-      danger: "#B42318",
-    },
-    headingFont: "outfit",
-    bodyFont: "dm-sans",
-    headingWeight: 700,
-    buttonShape: "rounded",
-    cardRadiusPx: 6,
-    cardShadow: "3px 3px 0px 0px rgba(208,79,153,0.85)",
-  },
-  "soft-stone": {
-    id: "soft-stone",
-    name: "Soft Stone",
-    description:
-      "Warm stone surfaces with calm indigo highlights, soft lilac accents, Plus Jakarta Sans type, and generous 20px cards.",
-    scheme: "light",
-    palette: {
-      primary: "#6366F1",
-      accent: "#A78BFA",
-      bg: "#E7E5E4",
-      surface: "#F5F5F4",
-      surfaceAlt: "#D6D3D1",
-      ink: "#1E293B",
-      inkMuted: "#4B5563",
-      line: "#D6D3D1",
-      info: "#0369A1",
-      success: "#15803D",
-      danger: "#B91C1C",
-    },
-    headingFont: "plus-jakarta-sans",
-    bodyFont: "plus-jakarta-sans",
-    headingWeight: 700,
-    buttonShape: "pill",
-    cardRadiusPx: 20,
-    cardShadow:
-      "2px 2px 10px 4px rgba(149,149,157,0.18), 2px 1px 2px 3px rgba(149,149,157,0.18)",
-  },
-  "obsidian-copper": {
-    id: "obsidian-copper",
-    name: "Obsidian Copper",
-    description:
-      "Deep matte obsidian with burnished copper highlights, slate-teal accents, Space Grotesk & Inter type, and 12px cards.",
-    scheme: "dark",
-    palette: {
-      primary: "#E78A53",
-      accent: "#5F8787",
-      bg: "#121113",
-      surface: "#19191B",
-      surfaceAlt: "#222222",
-      ink: "#C1C1C1",
-      inkMuted: "#888888",
-      line: "#2E2E32",
-      info: "#7DD3FC",
-      success: "#6EE7B7",
-      danger: "#F87171",
-    },
-    headingFont: "space-grotesk",
-    bodyFont: "inter",
-    headingWeight: 700,
-    buttonShape: "rounded",
-    cardRadiusPx: 12,
-    cardShadow:
-      "0 1px 4px 0 rgba(0,0,0,0.35), 0 1px 2px -1px rgba(0,0,0,0.25)",
-  },
-  "alpine-blue": {
-    id: "alpine-blue",
-    name: "Alpine Blue",
-    description:
-      "Pure white canvas with bright alpine blue highlights, understated hairline borders, and clean Inter typography.",
+      "Crisp pure-white surfaces with flat cobalt accents, subtle neutral borders, and Inter typography.",
     scheme: "light",
     palette: {
       primary: "#3B82F6",
-      accent: "#1D4ED8",
+      accent: "#6B7280",
       bg: "#FFFFFF",
       surface: "#FFFFFF",
       surfaceAlt: "#F3F4F6",
@@ -188,7 +34,7 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
       line: "#E5E7EB",
       info: "#0369A1",
       success: "#15803D",
-      danger: "#B91C1C",
+      danger: "#DC2626",
     },
     headingFont: "inter",
     bodyFont: "inter",
@@ -196,90 +42,144 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
     buttonShape: "rounded",
     cardRadiusPx: 6,
     cardShadow:
-      "0 1px 3px 0 rgba(0,0,0,0.10), 0 1px 2px -1px rgba(0,0,0,0.10)",
+      "0 1px 3px 0 rgba(0,0,0,0.08), 0 1px 2px -1px rgba(0,0,0,0.06)",
   },
-  "cedar-grove": {
-    id: "cedar-grove",
-    name: "Cedar Grove",
+  graphite: {
+    id: "graphite",
+    name: "Graphite",
     description:
-      "Natural cream paper with deep forest green highlights, espresso ink, and Fraunces paired with Cabin typography.",
+      "Neutral architectural gray paper with flat slate controls and crisp hairline dividers.",
     scheme: "light",
     palette: {
-      primary: "#2E7D32",
-      accent: "#4CAF50",
-      bg: "#F8F5F0",
-      surface: "#FCFBF8",
-      surfaceAlt: "#F0E9E0",
-      ink: "#3E2723",
-      inkMuted: "#6D4C41",
-      line: "#E0D6C9",
-      info: "#0369A1",
-      success: "#2E7D32",
-      danger: "#C62828",
-    },
-    headingFont: "fraunces",
-    bodyFont: "cabin",
-    headingWeight: 700,
-    buttonShape: "rounded",
-    cardRadiusPx: 8,
-    cardShadow:
-      "0 1px 3px 0 rgba(0,0,0,0.10), 0 1px 2px -1px rgba(0,0,0,0.10)",
-  },
-  "boreal-pine": {
-    id: "boreal-pine",
-    name: "Boreal Pine",
-    description:
-      "Deep night slate with evergreen and sky-blue accents, crisp contrast, and Plus Jakarta Sans typography.",
-    scheme: "dark",
-    palette: {
-      primary: "#34A85A",
-      accent: "#6495ED",
-      bg: "#1A1D23",
-      surface: "#2F3436",
-      surfaceAlt: "#444444",
-      ink: "#E5E5E5",
-      inkMuted: "#A3A3A3",
-      line: "#444444",
-      info: "#66D9EF",
-      success: "#6EE7B7",
-      danger: "#F87171",
-    },
-    headingFont: "plus-jakarta-sans",
-    bodyFont: "plus-jakarta-sans",
-    headingWeight: 700,
-    buttonShape: "rounded",
-    cardRadiusPx: 8,
-    cardShadow:
-      "0 1px 3px 0 rgba(0,0,0,0.28), 0 1px 2px -1px rgba(0,0,0,0.20)",
-  },
-  "citrus-mist": {
-    id: "citrus-mist",
-    name: "Citrus Mist",
-    description:
-      "Cool mist gray backdrop with crisp white cards, warm citrus orange primary, steel-blue accent, and Inter typography.",
-    scheme: "light",
-    palette: {
-      primary: "#E05D38",
-      accent: "#5A7CA6",
-      bg: "#E8EBED",
-      surface: "#FFFFFF",
-      surfaceAlt: "#F3F4F6",
+      primary: "#606060",
+      accent: "#333333",
+      bg: "#F0F0F0",
+      surface: "#F5F5F5",
+      surfaceAlt: "#E0E0E0",
       ink: "#333333",
-      inkMuted: "#4B5563",
-      line: "#DCDFE2",
+      inkMuted: "#666666",
+      line: "#D0D0D0",
       info: "#0369A1",
       success: "#15803D",
-      danger: "#B91C1C",
+      danger: "#CC3333",
     },
     headingFont: "inter",
     bodyFont: "inter",
     headingWeight: 700,
     buttonShape: "rounded",
-    cardRadiusPx: 12,
+    cardRadiusPx: 6,
     cardShadow:
-      "0 1px 3px 0 rgba(0,0,0,0.10), 0 1px 2px -1px rgba(0,0,0,0.10)",
+      "0 2px 0 0 rgba(51,51,51,0.10), 0 1px 2px -1px rgba(51,51,51,0.10)",
+  },
+  "vercel-light": {
+    id: "vercel-light",
+    name: "Vercel Light",
+    description:
+      "High-contrast monochrome light canvas with pure black actions and sharp neutral borders.",
+    scheme: "light",
+    palette: {
+      primary: "#000000",
+      accent: "#525252",
+      bg: "#FCFCFC",
+      surface: "#FFFFFF",
+      surfaceAlt: "#EBEBEB",
+      ink: "#000000",
+      inkMuted: "#525252",
+      line: "#E4E4E4",
+      info: "#0369A1",
+      success: "#15803D",
+      danger: "#DC2626",
+    },
+    headingFont: "inter",
+    bodyFont: "inter",
+    headingWeight: 700,
+    buttonShape: "rounded",
+    cardRadiusPx: 8,
+    cardShadow: "0 1px 2px 0 rgba(0,0,0,0.06)",
+  },
+  "modern-minimal-dark": {
+    id: "modern-minimal-dark",
+    name: "Minimal Dark",
+    description:
+      "Flat charcoal surfaces with clean neutral contrast and solid blue highlights.",
+    scheme: "dark",
+    palette: {
+      primary: "#3B82F6",
+      accent: "#93C5FD",
+      bg: "#171717",
+      surface: "#262626",
+      surfaceAlt: "#1F1F1F",
+      ink: "#E5E5E5",
+      inkMuted: "#A3A3A3",
+      line: "#404040",
+      info: "#7DD3FC",
+      success: "#4ADE80",
+      danger: "#F87171",
+    },
+    headingFont: "inter",
+    bodyFont: "inter",
+    headingWeight: 700,
+    buttonShape: "rounded",
+    cardRadiusPx: 6,
+    cardShadow: "0 1px 2px 0 rgba(0,0,0,0.35)",
+  },
+  "supabase-dark": {
+    id: "supabase-dark",
+    name: "Supabase Dark",
+    description:
+      "Deep neutral obsidian canvas paired with flat emerald green controls and Outfit headings.",
+    scheme: "dark",
+    palette: {
+      primary: "#006239",
+      accent: "#4ADE80",
+      bg: "#121212",
+      surface: "#171717",
+      surfaceAlt: "#1F1F1F",
+      ink: "#E2E8F0",
+      inkMuted: "#A2A2A2",
+      line: "#292929",
+      info: "#7DD3FC",
+      success: "#4ADE80",
+      danger: "#F87171",
+    },
+    headingFont: "outfit",
+    bodyFont: "inter",
+    headingWeight: 600,
+    buttonShape: "rounded",
+    cardRadiusPx: 8,
+    cardShadow: "0 1px 3px 0 rgba(0,0,0,0.40)",
+  },
+  "vercel-dark": {
+    id: "vercel-dark",
+    name: "Vercel Dark",
+    description:
+      "Pure black architectural dark mode with crisp white actions and muted gray lines.",
+    scheme: "dark",
+    palette: {
+      primary: "#FFFFFF",
+      accent: "#A4A4A4",
+      bg: "#000000",
+      surface: "#090909",
+      surfaceAlt: "#1D1D1D",
+      ink: "#FFFFFF",
+      inkMuted: "#A4A4A4",
+      line: "#242424",
+      info: "#7DD3FC",
+      success: "#4ADE80",
+      danger: "#FF5B5B",
+    },
+    headingFont: "inter",
+    bodyFont: "inter",
+    headingWeight: 700,
+    buttonShape: "rounded",
+    cardRadiusPx: 8,
+    cardShadow: "none",
   },
 };
+
+export const THEME_PRESET_LIST: readonly ThemePreset[] = THEME_PRESET_IDS.map(
+  (id) => THEME_PRESETS[id],
+);
 
 export function isPresetId(value: unknown): value is ThemePresetId {
   return (
@@ -288,10 +188,10 @@ export function isPresetId(value: unknown): value is ThemePresetId {
   );
 }
 
-/** Resolves either a current preset id or a legacy slug alias. */
 export function resolvePresetId(value: unknown): ThemePresetId | null {
   if (typeof value !== "string") return null;
   const normalized = value.trim().toLowerCase();
+  if (!normalized) return null;
   if (isPresetId(normalized)) return normalized;
   return LEGACY_PRESET_ALIASES[normalized] ?? null;
 }

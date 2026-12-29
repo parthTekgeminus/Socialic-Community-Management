@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import { Link } from "react-router";
 import { motion } from "framer-motion";
 import {
@@ -103,7 +103,7 @@ export function ContactsPage({ embedded = false }: { embedded?: boolean }) {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const hasFilters = Boolean(appliedQ || appliedCity || linkedFilter !== "all");
 
-  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+  const handleSearch = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setAppliedQ(qInput.trim());
     setAppliedCity(cityInput.trim());

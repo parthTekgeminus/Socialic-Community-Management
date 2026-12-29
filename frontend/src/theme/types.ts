@@ -16,16 +16,12 @@ export const COLOR_SCHEMES = ["light", "dark"] as const;
 export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 
 export const THEME_PRESET_IDS = [
-  "warm-linen",
-  "charcoal-clay",
-  "golden-slate",
-  "cotton-rose",
-  "soft-stone",
-  "obsidian-copper",
-  "alpine-blue",
-  "cedar-grove",
-  "boreal-pine",
-  "citrus-mist",
+  "modern-minimal",
+  "graphite",
+  "vercel-light",
+  "modern-minimal-dark",
+  "supabase-dark",
+  "vercel-dark",
 ] as const;
 export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
 

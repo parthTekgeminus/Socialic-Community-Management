@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Navigate, useLocation, useSearchParams } from "react-router";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -55,7 +55,7 @@ export function SignInPage() {
     return <Navigate to={target} replace />;
   }
 
-  const onPhone = async (e: FormEvent) => {
+  const onPhone = async (e: SubmitEvent) => {
     e.preventDefault();
     if (await requestOtp(phone)) {
       setOtp("");
@@ -64,7 +64,7 @@ export function SignInPage() {
     }
   };
 
-  const onCode = async (e: FormEvent) => {
+  const onCode = async (e: SubmitEvent) => {
     e.preventDefault();
     await verifyOtp(otp);
   };
@@ -180,6 +180,15 @@ export function SignInPage() {
                       )}
                     </Button>
                   </div>
+                  <p className="mt-5 border-t border-line pt-4 text-center text-xs text-ink-muted">
+                    Want to start a community or join a different one?{" "}
+                    <Link
+                      to="/get-started"
+                      className="font-semibold text-link hover:underline"
+                    >
+                      Get started
+                    </Link>
+                  </p>
                 </motion.form>
               ) : (
                 <motion.form
@@ -268,6 +277,15 @@ export function SignInPage() {
                       </button>
                     </div>
                   </div>
+                  <p className="mt-5 border-t border-line pt-4 text-center text-xs text-ink-muted">
+                    Want to start a community or join a different one?{" "}
+                    <Link
+                      to="/get-started"
+                      className="font-semibold text-link hover:underline"
+                    >
+                      Get started
+                    </Link>
+                  </p>
                 </motion.form>
               )}
             </AnimatePresence>

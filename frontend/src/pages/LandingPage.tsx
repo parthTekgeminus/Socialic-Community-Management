@@ -164,14 +164,14 @@ export function LandingPage() {
                       <LogIn aria-hidden="true" /> Sign in with WhatsApp
                     </Link>
                   )}
-                  <a
-                    href="#features"
+                  <Link
+                    to="/get-started"
                     className={cn(
                       buttonVariants({ variant: "outline", size: "lg" }),
                     )}
                   >
-                    See how it works <ArrowRight aria-hidden="true" />
-                  </a>
+                    Create or switch community <ArrowRight aria-hidden="true" />
+                  </Link>
                 </>
               )}
             </motion.div>

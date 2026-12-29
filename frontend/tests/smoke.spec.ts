@@ -9,8 +9,8 @@ const MOCK_TENANT = {
     tagline: "Trusted Business & Trade Community",
     primaryColor: "#C96442",
     accentColor: "#B05730",
-    typography: "Fraunces",
-    themeId: "warm-linen",
+    typography: "Inter",
+    themeId: "modern-minimal",
   },
   dependencies: {
     hasChapters: true,
@@ -551,10 +551,10 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
     "data-theme",
     "obsidian-copper",
   );
-  await page.getByRole("menuitemradio", { name: "Warm Linen" }).click();
+  await page.getByRole("menuitemradio", { name: "Modern Minimal" }).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-theme",
-    "warm-linen",
+    "modern-minimal",
   );
 
   // 3. Direct access to /businesses redirects guests to /sign-in preserving query.

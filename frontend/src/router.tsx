@@ -4,6 +4,7 @@ import { AppShell } from "./layouts/AppShell";
 import { BusinessDirectoryPage } from "./pages/BusinessDirectoryPage";
 import { BusinessCreatePage } from "./pages/BusinessCreatePage";
 import { BusinessEditPage } from "./pages/BusinessEditPage";
+import { GetStartedPage } from "./pages/GetStartedPage";
 import { LandingPage } from "./pages/LandingPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -14,6 +15,7 @@ export const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <LandingPage /> },
+      { path: "get-started", element: <GetStartedPage /> },
       { path: "sign-in", element: <SignInPage /> },
       { path: "auth", element: <Navigate to="/sign-in" replace /> },
       {

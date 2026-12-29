@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import { AlertCircle, CircleCheck, KeyRound, ShieldCheck } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -63,7 +63,7 @@ function ClaimDialogInner({
     }
   };
 
-  const handleVerify = async (event: FormEvent<HTMLFormElement>) => {
+  const handleVerify = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!challenge) return;
 
