@@ -32,7 +32,6 @@ import {
 } from "../services/businessApi";
 import { useAuthStore } from "../stores/useAuthStore";
 import { initialsOf, safeHttpUrl } from "../utils/formatters";
-import { BusinessDetailDialog } from "./BusinessDetailDialog";
 
 /** Lists the signed-in member's own business listings using shadcn Cards. */
 export function MyBusinessesSection({
@@ -48,8 +47,6 @@ export function MyBusinessesSection({
   const accessToken = useAuthStore((s) => s.accessToken);
   const syncUser = useAuthStore((s) => s.syncUser);
   const queryClient = useQueryClient();
-
-  const [selected, setSelected] = useState<BusinessDirectoryItem | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -279,15 +276,16 @@ export function MyBusinessesSection({
                     >
                       <Trash2 aria-hidden="true" />
                     </Button>
-                    <Button
-                      variant="soft"
-                      size="xs"
-                      onClick={() => setSelected(b)}
-                      aria-label={`Open ${b.businessName} details`}
+                    <Link
+                      to={`/businesses/${encodeURIComponent(b.businessId)}`}
+                      aria-label={`Open ${b.businessName}`}
+                      className={cn(
+                        buttonVariants({ variant: "soft", size: "xs" }),
+                      )}
                     >
                       Open
                       <ArrowUpRight aria-hidden="true" />
-                    </Button>
+                    </Link>
                   </span>
                 </CardFooter>
               </Card>
@@ -295,15 +293,6 @@ export function MyBusinessesSection({
           })}
         </div>
       )}
-
-      <BusinessDetailDialog
-        business={selected}
-        onClose={() => setSelected(null)}
-        onBusinessClaimed={(updated) => {
-          setSelected(updated);
-          void queryClient.invalidateQueries({ queryKey: ["businesses"] });
-        }}
-      />
     </section>
   );
 }

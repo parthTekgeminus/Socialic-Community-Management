@@ -612,7 +612,7 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   await expect(page.getByText("Unclaimed")).toBeVisible();
 
   // Claim an unclaimed community-listed business using masked-phone OTP flow.
-  await page.getByRole("button", { name: "Surya Steel Works" }).click();
+  await page.getByRole("link", { name: "Surya Steel Works" }).click();
   await expect(page.getByText("Is this your business?")).toBeVisible();
   await page.getByRole("button", { name: "Claim it" }).click();
   await page.getByRole("button", { name: "Send verification code" }).click();
@@ -623,7 +623,12 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
     page.getByRole("heading", { name: "Ownership verified" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "View listing" }).click();
-  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/businesses\/biz_unclaimed_01$/);
+  await expect(
+    page.getByRole("heading", { name: "Is this your business?" }),
+  ).toHaveCount(0);
+  await mainNav.getByRole("link", { name: "Directory" }).click();
+  await expect(page.getByText("Narmada Timber & Crates")).toBeVisible();
   await expect(page.getByText("Unclaimed")).toHaveCount(0);
 
   // 5. Create a business listing from the account menu.
@@ -723,4 +728,28 @@ test("admin phonebook import preview and promote-to-listing flow", async ({
   await expect(
     page.getByText("Consent notice dispatched (dev)."),
   ).toBeVisible();
+});
+
+
+test("guests can open a shared business link without seeing phone numbers", async ({
+  page,
+}) => {
+  await setupMockApi(page);
+
+  await page.goto("/businesses/biz_existing_01");
+  await expect(
+    page.getByRole("heading", { name: "Narmada Timber & Crates" }),
+  ).toBeVisible();
+  await expect(page.getByText("9800000002")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Sign in to contact" }).click();
+  await page.getByLabel("Mobile number").fill("9800000001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
+
+  await expect(page).toHaveURL(/\/businesses\/biz_existing_01$/);
+  await expect(
+    page.getByRole("link", { name: "Message on WhatsApp" }),
+  ).toHaveAttribute("href", /wa\.me\/919800000002/);
 });

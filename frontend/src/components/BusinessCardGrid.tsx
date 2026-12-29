@@ -11,12 +11,7 @@ export interface BusinessCardItem {
   claimStatus?: string;
 }
 
-interface BusinessCardGridProps {
-  items: BusinessCardItem[];
-  onOpen: (businessId: string) => void;
-}
-
-export function BusinessCardGrid({ items, onOpen }: BusinessCardGridProps) {
+export function BusinessCardGrid({ items }: { items: BusinessCardItem[] }) {
   return (
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => (
@@ -28,7 +23,7 @@ export function BusinessCardGrid({ items, onOpen }: BusinessCardGridProps) {
             city={item.city}
             verified={item.isVerified}
             unclaimed={item.claimStatus === "unclaimed"}
-            onOpen={() => onOpen(item.businessId)}
+            to={`/businesses/${encodeURIComponent(item.businessId)}`}
           />
         </li>
       ))}

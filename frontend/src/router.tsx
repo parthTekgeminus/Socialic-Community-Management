@@ -9,6 +9,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SignInPage } from "./pages/SignInPage";
+import { BusinessPage } from "./pages/BusinessPage";
 
 export const router = createBrowserRouter([
   {
@@ -18,15 +19,22 @@ export const router = createBrowserRouter([
       { path: "get-started", element: <GetStartedPage /> },
       { path: "sign-in", element: <SignInPage /> },
       { path: "auth", element: <Navigate to="/sign-in" replace /> },
+      { path: "businesses/:businessId", element: <BusinessPage /> },
       {
         element: <RequireAuth />,
         children: [
           { path: "businesses", element: <BusinessDirectoryPage /> },
-          { path: "contacts", element: <Navigate to="/profile?tab=contacts" replace /> },
+          {
+            path: "contacts",
+            element: <Navigate to="/profile?tab=contacts" replace />,
+          },
           { path: "dashboard", element: <Navigate to="/businesses" replace /> },
           { path: "profile", element: <ProfilePage /> },
           { path: "businesses/new", element: <BusinessCreatePage /> },
-          { path: "businesses/:businessId/edit", element: <BusinessEditPage /> },
+          {
+            path: "businesses/:businessId/edit",
+            element: <BusinessEditPage />,
+          },
         ],
       },
       { path: "*", element: <NotFoundPage /> },

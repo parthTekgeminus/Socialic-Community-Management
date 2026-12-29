@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Link } from "react-router";
 import { BadgeCheck, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { categoryStyle } from "@/theme/categoryStyle";
@@ -10,8 +11,10 @@ interface BusinessCardProps {
   city?: string;
   verified?: boolean;
   unclaimed?: boolean;
-  /** When set, the whole card becomes clickable. */
-  onOpen?: () => void;
+  /** When set, the whole card links to this page. */
+  to?: string;
+  /** Use "h1" when the card is the title of the page. */
+  heading?: "h1" | "h3";
   className?: string;
 }
 
@@ -23,7 +26,8 @@ export function BusinessCard({
   city,
   verified,
   unclaimed,
-  onOpen,
+  to,
+  heading: Heading = "h3",
   className,
 }: BusinessCardProps) {
   const patternId = useId();
@@ -33,7 +37,7 @@ export function BusinessCard({
     <div
       className={cn(
         "@container relative isolate flex aspect-5/3 flex-col overflow-hidden rounded-card p-4 shadow-card",
-        onOpen && "transition-transform hover:-translate-y-1",
+        to && "transition-transform hover:-translate-y-1",
         className,
       )}
       style={{ backgroundColor: style.fill, color: style.text }}
@@ -69,19 +73,18 @@ export function BusinessCard({
           </span>
         )}
       </p>
-      <h3 className="mt-auto line-clamp-2 max-w-[85%] text-[clamp(1.25rem,7.4cqi,2.6rem)] leading-[1.15]">
-        {onOpen ? (
-          <button
-            type="button"
-            onClick={onOpen}
-            className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-3 focus-visible:after:-outline-offset-6 focus-visible:after:outline-current"
+      <Heading className="mt-auto line-clamp-2 max-w-[85%] text-[clamp(1.25rem,7.4cqi,2.6rem)] leading-[1.15]">
+        {to ? (
+          <Link
+            to={to}
+            className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-3 focus-visible:after:-outline-offset-6 focus-visible:after:outline-current"
           >
             {name}
-          </button>
+          </Link>
         ) : (
           name
         )}
-      </h3>
+      </Heading>
       {tagline && (
         <p className="mt-1.5 line-clamp-1 max-w-[85%] text-sm">{tagline}</p>
       )}

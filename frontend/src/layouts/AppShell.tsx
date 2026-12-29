@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router";
 import { MotionConfig, motion } from "framer-motion";
 import { BookUser, LogIn, LogOut, Plus, UserRound } from "lucide-react";
 import {
@@ -161,6 +161,7 @@ export function AppShell() {
         </main>
 
         {user ? <BottomTabs /> : !initializing && <Footer />}
+        <ScrollRestoration />
       </div>
     </MotionConfig>
   );

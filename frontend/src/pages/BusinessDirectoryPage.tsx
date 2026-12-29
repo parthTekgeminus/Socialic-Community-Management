@@ -1,13 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Building2,
-  Plus,
-  Search,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Building2, Plus, Search, Sparkles, X } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -16,13 +10,8 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { BusinessCardGrid } from "@/components/BusinessCardGrid";
-import { BusinessDetailDialog } from "../components/BusinessDetailDialog";
 import { getApiErrorMessage } from "../services/apiClient";
-import {
-  getBusinessById,
-  listBusinesses,
-  type BusinessDirectoryItem,
-} from "../services/businessApi";
+import { listBusinesses } from "../services/businessApi";
 import { runAiSearch } from "../services/searchApi";
 import { fetchTenantTaxonomies } from "../services/taxonomiesApi";
 import { useAuthStore } from "../stores/useAuthStore";
@@ -265,7 +254,6 @@ function ResultsSearchBar({
 }
 
 export function BusinessDirectoryPage() {
-  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const accessToken = useAuthStore((s) => s.accessToken);
   const role = useAuthStore((s) => s.user?.role);
@@ -281,10 +269,6 @@ export function BusinessDirectoryPage() {
   const effectiveQuery =
     activeQuery || [activeCategory, activeCity].filter(Boolean).join(" ");
 
-  const [selectedBusiness, setSelectedBusiness] =
-    useState<BusinessDirectoryItem | null>(null);
-  const [detailError, setDetailError] = useState<string | null>(null);
-
   const taxonomiesQuery = useQuery({
     queryKey: ["taxonomies", tenant?.communityId ?? ""],
     queryFn: ({ signal }) => fetchTenantTaxonomies(signal),
@@ -296,7 +280,7 @@ export function BusinessDirectoryPage() {
   const browseQuery = useQuery({
     queryKey: [
       "businesses",
-      "browse", 
+      "browse",
       tenant?.communityId ?? "",
       accessToken ? "auth" : "anon",
     ],
@@ -347,29 +331,6 @@ export function BusinessDirectoryPage() {
     setSearchParams(params);
   };
 
-  const handleOpenBusiness = (businessId: string) => {
-    setDetailError(null);
-    void getBusinessById(businessId, accessToken)
-      .then(setSelectedBusiness)
-      .catch((err) => {
-        setDetailError(
-          getApiErrorMessage(err, "Could not load business details."),
-        );
-      });
-  };
-
-    const detailDialog = (
-    <BusinessDetailDialog
-      business={selectedBusiness}
-      onClose={() => setSelectedBusiness(null)}
-      onBusinessClaimed={(updated) => {
-        setSelectedBusiness(updated);
-        void queryClient.invalidateQueries({ queryKey: ["businesses"] });
-        void queryClient.invalidateQueries({ queryKey: ["ai-search"] });
-      }}
-    />
-  );
-
   if (!hasSearch) {
     const browseItems = (browseQuery.data?.items ?? []).map((item) => ({
       ...item,
@@ -387,14 +348,13 @@ export function BusinessDirectoryPage() {
           onSearch={applySearch}
         />
 
-        {(detailError || browseQuery.isError) && (
+        {browseQuery.isError && (
           <Alert variant="destructive">
             <AlertDescription>
-              {detailError ??
-                getApiErrorMessage(
-                  browseQuery.error,
-                  "Could not load businesses.",
-                )}
+              {getApiErrorMessage(
+                browseQuery.error,
+                "Could not load businesses.",
+              )}
             </AlertDescription>
           </Alert>
         )}
@@ -409,10 +369,8 @@ export function BusinessDirectoryPage() {
             ))}
           </div>
         ) : (
-          <BusinessCardGrid items={browseItems} onOpen={handleOpenBusiness} />
+          <BusinessCardGrid items={browseItems} />
         )}
-
-        {detailDialog}
       </div>
     );
   }
@@ -434,12 +392,6 @@ export function BusinessDirectoryPage() {
       />
 
       <Separator />
-
-      {detailError && (
-        <Alert variant="destructive">
-          <AlertDescription>{detailError}</AlertDescription>
-        </Alert>
-      )}
 
       {aiSearchQuery.isError && (
         <Alert variant="destructive">
@@ -513,12 +465,10 @@ export function BusinessDirectoryPage() {
               filters.
             </div>
           ) : (
-            <BusinessCardGrid items={results} onOpen={handleOpenBusiness} />
+            <BusinessCardGrid items={results} />
           )}
         </div>
       ) : null}
-
-      {detailDialog}
     </div>
   );
 }

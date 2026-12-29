@@ -26,5 +26,8 @@ export function isActive(
     new URLSearchParams(search).get("tab") === "contacts";
   if (to === CONTACTS.to) return onContacts;
   if (to === PROFILE.to) return pathname === "/profile" && !onContacts;
+  if (to === DIRECTORY.to && pathname !== ADD.to) {
+    return pathname === to || pathname.startsWith(`${to}/`);
+  }
   return pathname === to;
 }

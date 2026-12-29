@@ -23,8 +23,9 @@ def sanitize_business_for_viewer(biz: Business, viewer: dict[str, Any] | None = 
     is_lister = bool(viewer_uid and is_unclaimed and biz.listed_by_uid and viewer_uid == biz.listed_by_uid)
 
     can_view_private = is_owner or is_admin or is_lister
-    show_direct = can_view_private or not is_unclaimed
-    show_owner = can_view_private or (not is_unclaimed and not biz.hide_owner_info)
+    is_signed_in = viewer is not None
+    show_direct = can_view_private or (is_signed_in and not is_unclaimed)
+    show_owner = show_direct and (can_view_private or not biz.hide_owner_info)
 
     dto: dict[str, Any] = {
         "businessId": biz.business_id,
