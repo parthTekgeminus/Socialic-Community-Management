@@ -118,7 +118,7 @@ export function BusinessEditPage() {
                 to="/profile"
                 className={cn(buttonVariants({ size: "lg" }))}
               >
-                My profile
+                My card
               </Link>
               <Link
                 to="/businesses"
@@ -148,7 +148,7 @@ export function BusinessEditPage() {
         to="/profile"
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-link hover:underline"
       >
-        <ArrowLeft aria-hidden="true" className="size-4" /> My profile
+        <ArrowLeft aria-hidden="true" className="size-4" /> My card
       </Link>
       <div className="mt-4 max-w-2xl">
         <p className="text-xs font-bold tracking-[0.14em] text-link uppercase">
@@ -198,7 +198,7 @@ export function BusinessEditPage() {
                   to="/profile"
                   className={cn(buttonVariants({ variant: "ghost" }))}
                 >
-                  Back to profile
+                  Back to my card
                 </Link>
               </div>
             </div>
@@ -215,7 +215,7 @@ export function BusinessEditPage() {
                 to="/profile"
                 className={cn(buttonVariants({ variant: "outline" }))}
               >
-                Back to profile
+                Back to my card
               </Link>
             </div>
           ) : (

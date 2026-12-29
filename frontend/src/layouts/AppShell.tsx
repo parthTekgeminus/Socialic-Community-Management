@@ -23,7 +23,7 @@ export function AppShell() {
   const initializing = useAuthStore((s) => s.initializing);
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
   const handleLogout = async () => {
     await logout();
@@ -57,7 +57,7 @@ export function AppShell() {
               <nav aria-label="Main" className="ml-4 hidden md:block">
                 <ul className="flex items-center gap-1">
                   {TOP_NAV.map((item) => {
-                    const active = isActive(pathname, search, item.to);
+                    const active = isActive(pathname, item.to);
                     return (
                       <li key={item.to}>
                         <Link
@@ -114,10 +114,10 @@ export function AppShell() {
                         aria-hidden="true"
                         className="size-4 text-ink-muted"
                       />
-                      My profile
+                      My card
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => navigate("/profile?tab=contacts")}
+                      onClick={() => navigate("/contacts")}
                     >
                       <BookUser
                         aria-hidden="true"

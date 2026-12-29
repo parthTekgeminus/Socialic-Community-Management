@@ -95,7 +95,7 @@ export function BusinessCreatePage() {
 
   if (user && !user.isProfileSubmitted && !isOnBehalf) {
     return (
-      <Navigate to="/profile" replace state={{ from: "/businesses/new" }} />
+      <Navigate to="/profile/details" replace state={{ from: "/businesses/new" }} />
     );
   }
 
@@ -202,7 +202,7 @@ export function BusinessCreatePage() {
               {createdBusiness.promotedFromContact ? (
                 <>
                   <Link
-                    to="/profile?tab=contacts"
+                    to="/contacts"
                     className={cn(buttonVariants({ size: "lg" }))}
                   >
                     Back to contacts
@@ -222,7 +222,7 @@ export function BusinessCreatePage() {
                     to="/profile"
                     className={cn(buttonVariants({ size: "lg" }))}
                   >
-                    My profile
+                    My card
                   </Link>
                   <Link
                     to="/businesses"
@@ -267,7 +267,7 @@ export function BusinessCreatePage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
       <Link
-        to={isOnBehalf && contactId ? "/profile?tab=contacts" : "/businesses"}
+        to={isOnBehalf && contactId ? "/contacts" : "/businesses"}
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-link hover:underline"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -345,7 +345,7 @@ export function BusinessCreatePage() {
                 <AlertDescription>{contactError}</AlertDescription>
               </Alert>
               <Link
-                to="/profile?tab=contacts"
+                to="/contacts"
                 className={cn(buttonVariants({ variant: "outline" }))}
               >
                 Back to contacts
@@ -356,7 +356,7 @@ export function BusinessCreatePage() {
               key={`${isOnBehalf ? "behalf" : "self"}-${contact?.contactId ?? user?.uid ?? "anon"}-${formKey}`}
               initialValues={initialValues}
               cancelTo={
-                isOnBehalf && contactId ? "/profile?tab=contacts" : "/businesses"
+                isOnBehalf && contactId ? "/contacts" : "/businesses"
               }
               cancelLabel={
                 isOnBehalf && contactId

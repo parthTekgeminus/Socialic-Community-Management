@@ -231,7 +231,7 @@ async function setupMockApi(
       return route.fulfill({ json: MOCK_TENANT });
     }
 
-        if (path === "/api/platform/communities" && method === "GET") {
+    if (path === "/api/platform/communities" && method === "GET") {
       return route.fulfill({
         json: {
           items: [
@@ -337,6 +337,11 @@ async function setupMockApi(
     if (path === "/api/auth/logout" && method === "POST") {
       signedIn = false;
       return route.fulfill({ json: { loggedOut: true } });
+    }
+
+    if (path === "/api/profile" && method === "PUT") {
+      Object.assign(activeUser, request.postDataJSON());
+      return route.fulfill({ json: { profile: activeUser } });
     }
 
     if (path === "/api/profile" && method === "GET") {
@@ -495,7 +500,7 @@ async function setupMockApi(
         },
       });
     }
-        if (path === "/api/search" && method === "POST") {
+    if (path === "/api/search" && method === "POST") {
       const body = request.postDataJSON() as {
         query: string;
         category?: string;
@@ -632,10 +637,7 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   // 2. Theme preset switching updates document root tokens cleanly.
   await page.getByRole("button", { name: "Choose color theme" }).click();
   await page.getByRole("menuitemradio", { name: "Graphite" }).click();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-theme",
-    "graphite",
-  );
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "graphite");
   await page.getByRole("menuitemradio", { name: "Modern Minimal" }).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-theme",
@@ -657,7 +659,7 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   await expect(mainNav.getByRole("link", { name: "Directory" })).toBeVisible();
   await expect(mainNav.getByRole("link", { name: "Contacts" })).toBeVisible();
   await expect(mainNav.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
-  await expect(mainNav.getByRole("link", { name: "My Profile" })).toBeVisible();
+  await expect(mainNav.getByRole("link", { name: "My card" })).toBeVisible();
   await expect(mainNav.getByRole("link", { name: "Home" })).toBeVisible();
   await expect(page.getByText("Narmada Timber & Crates")).toBeVisible();
   await expect(page.getByText("Unclaimed")).toBeVisible();
@@ -686,7 +688,9 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Add business" }).click();
   await page.locator('input[name="businessName"]').fill("Smoke Test Timber");
-  await page.locator('select[name="category"]').selectOption("Packaging & Wood");
+  await page
+    .locator('select[name="category"]')
+    .selectOption("Packaging & Wood");
   await page.locator('select[name="entityType"]').selectOption("LLP");
   await page.locator('input[name="addressLine1"]').fill("10 Market Street");
   await page.locator('input[name="city"]').fill("Surat");
@@ -699,8 +703,13 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   ).toBeVisible();
 
   // 6. Edit the listing from Profile.
-  await page.getByRole("main").getByRole("link", { name: "My profile" }).click();
+  await page.getByRole("main").getByRole("link", { name: "My card" }).click();
   await expect(page.getByText("Smoke Test Timber")).toBeVisible();
+  await expect(
+    page
+      .getByRole("article", { name: "Smoke Test Timber" })
+      .getByRole("link", { name: "Share on WhatsApp" }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=Smoke%20Test%20Timber/);
   await page.getByRole("link", { name: "Edit Smoke Test Timber" }).click();
   await page
     .locator('input[name="businessName"]')
@@ -711,7 +720,7 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   ).toBeVisible();
 
   // 7. Delete the listing from Profile.
-  await page.getByRole("main").getByRole("link", { name: "My profile" }).click();
+  await page.getByRole("main").getByRole("link", { name: "My card" }).click();
   await expect(page.getByText("Smoke Test Timber Updated")).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page
@@ -739,7 +748,7 @@ test("admin phonebook import preview and promote-to-listing flow", async ({
 
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Contacts" }).click();
-  await expect(page).toHaveURL(/\/profile\?tab=contacts/);
+  await expect(page).toHaveURL(/\/contacts$/);
   await expect(page.getByText("Kiran Patel")).toBeVisible();
 
   // Import wizard: dry-run preview shows duplicate badge, then commits.
@@ -767,7 +776,9 @@ test("admin phonebook import preview and promote-to-listing flow", async ({
   await expect(page.locator('input[name="businessName"]')).toHaveValue(
     "Patel Logistics",
   );
-  await page.locator('select[name="category"]').selectOption("Packaging & Wood");
+  await page
+    .locator('select[name="category"]')
+    .selectOption("Packaging & Wood");
   await page.locator('select[name="entityType"]').selectOption("LLP");
   await page.locator('input[name="addressLine1"]').fill("5 Transport Nagar");
   await page.locator('input[name="state"]').fill("Gujarat");
@@ -780,7 +791,6 @@ test("admin phonebook import preview and promote-to-listing flow", async ({
     page.getByText("Consent notice dispatched (dev)."),
   ).toBeVisible();
 });
-
 
 test("guests can open a shared business link without seeing phone numbers", async ({
   page,
@@ -804,7 +814,6 @@ test("guests can open a shared business link without seeing phone numbers", asyn
     page.getByRole("link", { name: "Message on WhatsApp" }),
   ).toHaveAttribute("href", /wa\.me\/919800000002/);
 });
-
 
 test("members land on their own home and can search from it", async ({
   page,
@@ -831,7 +840,6 @@ test("members land on their own home and can search from it", async ({
   await expect(page).toHaveURL(/\/businesses\?q=wooden%20boxes$/);
   await expect(page.getByText("Narmada Timber & Crates")).toBeVisible();
 });
-
 
 test("someone can start a community one step at a time", async ({ page }) => {
   await setupMockApi(page);
@@ -890,4 +898,31 @@ test("someone can start a community one step at a time", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Open and sign in" }),
   ).toHaveAttribute("href", "http://surat-textile-club.localhost:5173/sign-in");
+});
+
+test("members can update their details from My card", async ({ page }) => {
+  await setupMockApi(page);
+
+  await page.goto("/sign-in");
+  await page.getByLabel("Mobile number").fill("9800000001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
+
+  const mainNav = page.getByRole("navigation", { name: "Main" });
+  await mainNav.getByRole("link", { name: "My card" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "My card" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Make your business card" }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Edit my details" }).click();
+  await expect(page).toHaveURL(/\/profile\/details$/);
+  await page.getByLabel("Company (optional)").fill("Shah Exports");
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByText("Director, Shah Exports")).toBeVisible();
 });

@@ -51,7 +51,7 @@ import { initialsOf } from "../utils/formatters";
 
 const PAGE_SIZE = 20;
 
-export function ContactsPage({ embedded = false }: { embedded?: boolean }) {
+export function ContactsPage() {
   const user = useAuthStore((s) => s.user);
   const accessToken = useAuthStore((s) => s.accessToken);
   const isAdmin =
@@ -140,11 +140,7 @@ export function ContactsPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div
-      className={
-        embedded
-          ? "space-y-5"
-          : "mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8"
-      }
+      className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8"
     >
       {/* Header + Actions */}
       <motion.section
@@ -158,11 +154,7 @@ export function ContactsPage({ embedded = false }: { embedded?: boolean }) {
             <BookUser aria-hidden="true" />
             Private phonebook
           </Badge>
-          {embedded ? (
-            <h2 className="text-2xl text-ink sm:text-3xl">Contacts</h2>
-          ) : (
-            <h1 className="text-2xl text-ink sm:text-3xl">Contacts</h1>
-          )}
+          <h1 className="text-2xl text-ink sm:text-3xl">Contacts</h1>
           <p className="mt-1 text-sm text-ink-muted">
             Organize your networking contacts in one private list.{" "}
             {isAdmin

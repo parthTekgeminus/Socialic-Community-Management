@@ -4,7 +4,6 @@ import {
   Check,
   MessageCircle,
   Pencil,
-  Plus,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { BusinessCard } from "../components/BusinessCard";
 import { BusinessCardGrid } from "../components/BusinessCardGrid";
 import { CategoryTiles } from "../components/CategoryTiles";
+import { EmptyCard } from "@/components/EmptyCard";
 import { SearchBox } from "../components/SearchBox";
 import { useBusinessesQuery } from "../hooks/useBusinessesQuery";
 import { useContactsQuery } from "../hooks/useContactsQuery";
@@ -50,24 +50,7 @@ function MyCard() {
     );
   }
 
-  if (!business) {
-    return (
-      <Link
-        to="/businesses/new"
-        className="flex aspect-5/3 w-full max-w-lg flex-col justify-between rounded-card border-2 border-dashed border-ink-muted/50 p-5 text-ink transition-colors hover:border-link hover:bg-primary-soft"
-      >
-        <Plus aria-hidden="true" className="size-8 text-link" />
-        <span>
-          <span className="block font-heading text-2xl font-bold">
-            Make your business card
-          </span>
-          <span className="mt-1 block text-ink-muted">
-            Members can then find you, call you and share you.
-          </span>
-        </span>
-      </Link>
-    );
-  }
+  if (!business) return <EmptyCard />;
 
   const path = `/businesses/${encodeURIComponent(business.businessId)}`;
   const shareText = `${business.businessName}\n${window.location.origin}${path}`;
@@ -130,7 +113,7 @@ function NextSteps() {
   const setup = [
     {
       label: "Complete your profile",
-      to: "/profile",
+      to: "/profile/details",
       done: user.isProfileSubmitted,
     },
     {
@@ -140,14 +123,14 @@ function NextSteps() {
     },
     {
       label: "Bring in your contacts",
-      to: "/profile?tab=contacts",
+      to: "/contacts",
       done: contactCount > 0,
     },
   ];
   const shortcuts = [
     {
       label: `Open your contacts (${contactCount})`,
-      to: "/profile?tab=contacts",
+      to: "/contacts",
       done: false,
     },
     { label: "Add another business", to: "/businesses/new", done: false },

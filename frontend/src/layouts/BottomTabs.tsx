@@ -4,7 +4,7 @@ import { BOTTOM_TABS, isActive } from "./navItems";
 
 /** Main navigation on phones, within reach of the thumb. */
 export function BottomTabs() {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
   return (
     <nav
@@ -13,7 +13,7 @@ export function BottomTabs() {
     >
       <ul className="grid grid-cols-5">
         {BOTTOM_TABS.map((item) => {
-          const active = isActive(pathname, search, item.to);
+          const active = isActive(pathname, item.to);
           return (
             <li key={item.to}>
               <Link

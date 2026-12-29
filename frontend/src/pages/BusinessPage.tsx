@@ -3,8 +3,6 @@ import { Link, useLocation, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  Check,
-  Copy,
   ExternalLink,
   Globe,
   Lock,
@@ -22,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { BusinessCard } from "../components/BusinessCard";
 import { BusinessClaimDialog } from "../components/BusinessClaimDialog";
 import { ApiRequestError, getApiErrorMessage } from "../services/apiClient";
+import { ShareButtons } from "@/components/ShareButtons";
 import {
   getBusinessById,
   type BusinessDirectoryItem,
@@ -143,47 +142,13 @@ function ContactPanel({ business }: { business: BusinessDirectoryItem }) {
 }
 
 function SharePanel({ business }: { business: BusinessDirectoryItem }) {
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
-  const url = `${window.location.origin}/businesses/${encodeURIComponent(business.businessId)}`;
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
-    }
-  };
-
   return (
     <section className={cn(PANEL, "space-y-3")}>
       <h2 className="text-lg text-ink">Share</h2>
-      <div className="grid grid-cols-2 gap-2">
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(`${business.businessName}\n${url}`)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Share on WhatsApp"
-          className={cn(buttonVariants({ variant: "outline" }))}
-        >
-          <MessageCircle aria-hidden="true" /> WhatsApp
-        </a>
-        <Button variant="outline" onClick={() => void copy()}>
-          {copyState === "copied" ? (
-            <Check aria-hidden="true" />
-          ) : (
-            <Copy aria-hidden="true" />
-          )}
-          {copyState === "copied" ? "Copied" : "Copy link"}
-        </Button>
-      </div>
-      {copyState === "failed" && (
-        <p role="alert" className="text-sm text-danger">
-          Couldn't copy the link. Copy it from the address bar instead.
-        </p>
-      )}
+      <ShareButtons
+        businessId={business.businessId}
+        name={business.businessName}
+      />
     </section>
   );
 }

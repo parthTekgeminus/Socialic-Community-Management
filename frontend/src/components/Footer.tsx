@@ -17,8 +17,8 @@ import { CommunityLogo } from "./CommunityLogo";
 const AUTH_PLATFORM = [
   { to: "/businesses", label: "Business directory" },
   { to: "/businesses/new", label: "List a business" },
-  { to: "/profile?tab=contacts", label: "Contacts" },
-  { to: "/profile", label: "My profile" },
+  { to: "/contacts", label: "Contacts" },
+  { to: "/profile", label: "My card" },
 ];
 
 const PUBLIC_PLATFORM = [
