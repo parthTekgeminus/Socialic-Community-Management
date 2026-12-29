@@ -15,13 +15,29 @@ import { BusinessCard } from "./BusinessCard";
 import { ShareButtons } from "./ShareButtons";
 
 /** What's still empty on the card, in the order that helps most. */
-function missingParts(business: BusinessDirectoryItem): string[] {
+function missingParts(business: BusinessDirectoryItem) {
   return [
-    !business.tagline && "Say what you do in one line",
-    business.specialities.length === 0 && "List your products or services",
-    !business.description && "Describe your business",
-    !business.websiteUrl && "Add your website",
-  ].filter((part) => part !== false);
+    {
+      field: "tagline",
+      label: "Say what you do in one line",
+      done: Boolean(business.tagline),
+    },
+    {
+      field: "specialities",
+      label: "List your products or services",
+      done: business.specialities.length > 0,
+    },
+    {
+      field: "description",
+      label: "Describe your business",
+      done: Boolean(business.description),
+    },
+    {
+      field: "websiteUrl",
+      label: "Add your website",
+      done: Boolean(business.websiteUrl),
+    },
+  ].filter((part) => !part.done);
 }
 
 /** One of the member's own cards, with everything they can do to it. */
@@ -98,12 +114,12 @@ export function OwnedCard({ business }: { business: BusinessDirectoryItem }) {
             <h3 className="text-lg text-ink">Help people choose you</h3>
             <ul className="mt-2 divide-y divide-line border-y border-line">
               {missing.map((part) => (
-                <li key={part}>
+                <li key={part.field}>
                   <Link
                     to={`${path}/edit`}
                     className="flex items-center gap-3 py-3 font-semibold text-ink hover:text-link"
                   >
-                    {part}
+                    {part.label}
                     <ArrowRight
                       aria-hidden="true"
                       className="ml-auto size-4 text-link"

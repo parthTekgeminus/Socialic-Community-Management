@@ -715,16 +715,17 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
       .getByRole("link", { name: "Share on WhatsApp" }),
   ).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=Smoke%20Test%20Timber/);
   await page.getByRole("link", { name: "Edit Smoke Test Timber" }).click();
-  await page
-    .locator('input[name="businessName"]')
-    .fill("Smoke Test Timber Updated");
+  await expect(page.getByLabel("Website (optional)")).toHaveValue(
+    "https://www.smoke-test.example/",
+  );
+  await page.getByLabel("Business name").fill("Smoke Test Timber Updated");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(
-    page.getByRole("heading", { name: "Listing updated" }),
-  ).toBeVisible();
+    page.getByRole("heading", { level: 1, name: "Smoke Test Timber Updated" }),
+  );
 
   // 7. Delete the listing from Profile.
-  await page.getByRole("main").getByRole("link", { name: "My card" }).click();
+  await mainNav.getByRole("link", { name: "My card" }).click();
   await expect(page.getByText("Smoke Test Timber Updated")).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page

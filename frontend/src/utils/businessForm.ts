@@ -71,6 +71,21 @@ export function normalizeWebsite(value: string): string | null {
   }
 }
 
+
+/** What's wrong with the website or word lists, or null if they're fine. */
+export function findOfferProblem(form: BusinessFormValues): string | null {
+  if (normalizeWebsite(form.websiteUrl) === null) {
+    return "Check the website address. It should look like example.com.";
+  }
+  if (splitCommaList(form.specialities).length > 30) {
+    return "List up to 30 products or services.";
+  }
+  if (splitCommaList(form.keywords).length > 50) {
+    return "List up to 50 search words.";
+  }
+  return null;
+}
+
 export function createEmptyBusinessFormValues(
   owner?: OwnerDefaults | null,
 ): BusinessFormValues {

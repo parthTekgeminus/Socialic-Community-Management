@@ -1,30 +1,29 @@
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { categoryStyle } from "@/theme/categoryStyle";
+import { useTaxonomiesQuery } from "../hooks/useTaxonomiesQuery";
 import { getApiErrorMessage } from "../services/apiClient";
-import { fetchTenantTaxonomies } from "../services/taxonomiesApi";
 import { useTenantStore } from "../stores/useTenantStore";
 import {
+  findOfferProblem,
   normalizeWebsite,
-  splitCommaList,
   type BusinessFormValues,
 } from "../utils/businessForm";
 import { validateCustomFields } from "../utils/customFields";
-import { BusinessCard } from "./BusinessCard";
+import {
+  CardPreview,
+  ContactFields,
+  NameFields,
+  NoTrades,
+  OfferFields,
+  PlaceFields,
+} from "./CardFields";
 import { CustomFieldsEditor } from "./CustomFieldsEditor";
-import { Field, Option, StepForm } from "./StepForm";
+import { StepForm } from "./StepForm";
 
 type Step = "trade" | "name" | "offer" | "place" | "more" | "contact";
-type TextKey = Exclude<
-  keyof BusinessFormValues,
-  "hideOwnerInfo" | "customFields"
->;
 
 const TITLES: Record<Step, string> = {
   trade: "What do you do?",
@@ -64,11 +63,7 @@ export function CreateCard({
   const [params, setParams] = useSearchParams();
   const tenant = useTenantStore((s) => s.tenant);
   const customSpecs = tenant?.dataSchemas.businessFields ?? [];
-  const taxonomies = useQuery({
-    queryKey: ["taxonomies", tenant?.communityId ?? ""],
-    queryFn: ({ signal }) => fetchTenantTaxonomies(signal),
-    staleTime: 5 * 60_000,
-  });
+  const taxonomies = useTaxonomiesQuery();
 
   const [values, setValues] = useState(initialValues);
   const [busy, setBusy] = useState(false);
@@ -88,16 +83,10 @@ export function CreateCard({
 
   if (categories.length === 0 || countries.length === 0) {
     return (
-      <div role="alert" className="mx-auto max-w-3xl space-y-3 text-ink-muted">
-        <p>
-          {taxonomies.isError
-            ? "Couldn't load the list of trades. Check your connection."
-            : "This community hasn't set up its trades yet. Ask an admin to add them."}
-        </p>
-        <Button variant="outline" onClick={() => void taxonomies.refetch()}>
-          Try again
-        </Button>
-      </div>
+      <NoTrades
+        failed={taxonomies.isError}
+        onRetry={() => void taxonomies.refetch()}
+      />
     );
   }
 
@@ -143,12 +132,6 @@ export function CreateCard({
     setError(null);
   };
 
-  const chooseEntityType = (entityType: string) => {
-    // The registration also tells us the country, so they don't type it.
-    const group = countries.find((item) => item.types.includes(entityType));
-    update({ entityType, country: values.country || group?.country || "" });
-  };
-
   const goTo = (next: Step, replace = false) => {
     setError(null);
     setParams(
@@ -185,12 +168,9 @@ export function CreateCard({
       }
     }
     if (step === "offer") {
-      if (!isFilled.offer) {
-        setError("Check the website address. It should look like example.com.");
-        return;
-      }
-      if (splitCommaList(values.specialities).length > 30) {
-        setError("List up to 30 products or services.");
+      const problem = findOfferProblem(values);
+      if (problem) {
+        setError(problem);
         return;
       }
     }
@@ -200,27 +180,6 @@ export function CreateCard({
     }
     if (step === "contact") void save();
     else goTo(steps[index + 1]);
-  };
-
-  const text = (
-    key: TextKey,
-    label: string,
-    props: ComponentProps<"input"> & { hint?: string } = {},
-  ) => {
-    const { hint, ...inputProps } = props;
-    return (
-      <Field id={`card-${key}`} label={label} hint={hint}>
-        <Input
-          id={`card-${key}`}
-          name={key}
-          aria-describedby={hint ? `card-${key}-hint` : undefined}
-          value={values[key]}
-          onChange={(event) => update({ [key]: event.target.value })}
-          className="h-12 text-base"
-          {...inputProps}
-        />
-      </Field>
-    );
   };
 
   const nextLabel =
@@ -252,18 +211,11 @@ export function CreateCard({
         previewOnPhone={step === "name"}
         preview={
           step !== "trade" && (
-            <figure>
-              <BusinessCard
-                name={values.businessName.trim() || "Your business"}
-                category={values.category}
-                tagline={values.tagline.trim()}
-                city={values.city.trim()}
-                unclaimed={forMember}
-              />
-              <figcaption className="mt-3 text-center text-sm text-ink-muted">
-                {forMember ? "The card so far" : "Your card so far"}
-              </figcaption>
-            </figure>
+            <CardPreview
+              values={values}
+              caption={forMember ? "The card so far" : "Your card so far"}
+              unclaimed={forMember}
+            />
           )
         }
       >
@@ -295,138 +247,16 @@ export function CreateCard({
         )}
 
         {step === "name" && (
-          <>
-            {text("businessName", "Business name", {
-              required: true,
-              minLength: 2,
-              maxLength: 160,
-              autoComplete: "organization",
-            })}
-            {text("tagline", "What it does, in one line (optional)", {
-              maxLength: 200,
-              placeholder: "Export-quality wooden crates since 1994",
-            })}
-            <Field id="card-entityType" label="Registered as">
-              <select
-                id="card-entityType"
-                name="entityType"
-                required
-                value={values.entityType}
-                onChange={(event) => chooseEntityType(event.target.value)}
-                className="flex h-12 w-full rounded-field border border-input bg-surface px-3.5 text-base text-ink shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-              >
-                <option value="">Choose one</option>
-                {countries.map((group) => (
-                  <optgroup key={group.country} label={group.country}>
-                    {group.types.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </Field>
-          </>
+          <NameFields values={values} update={update} countries={countries} />
         )}
-
         {step === "offer" && (
-          <>
-            {category && category.subCategories.length > 0 && (
-              <fieldset>
-                <legend className="text-sm font-semibold text-ink">
-                  Which is closest? (optional)
-                </legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {category.subCategories.map((name) => {
-                    const chosen = name === values.subCategory;
-                    return (
-                      <button
-                        key={name}
-                        type="button"
-                        aria-pressed={chosen}
-                        onClick={() =>
-                          update({ subCategory: chosen ? "" : name })
-                        }
-                        className={cn(
-                          "min-h-11 rounded-btn border px-4 py-2 text-sm font-semibold transition-colors",
-                          chosen
-                            ? "border-primary bg-primary text-on-primary"
-                            : "border-line bg-surface text-ink hover:border-link",
-                        )}
-                      >
-                        {name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            )}
-            {text("specialities", "Products or services (optional)", {
-              placeholder: "Teak crates, export pallets",
-              hint: "Put a comma between each one. Members search for these words.",
-            })}
-            <Field id="card-description" label="Tell people more (optional)">
-              <Textarea
-                id="card-description"
-                name="description"
-                rows={4}
-                maxLength={2000}
-                value={values.description}
-                onChange={(event) => update({ description: event.target.value })}
-                className="text-base"
-              />
-            </Field>
-            {text("websiteUrl", "Website (optional)", {
-              inputMode: "url",
-              autoCapitalize: "none",
-              autoComplete: "url",
-              placeholder: "example.com",
-            })}
-          </>
+          <OfferFields
+            values={values}
+            update={update}
+            categories={categories}
+          />
         )}
-
-        {step === "place" && (
-          <>
-            <p className="text-ink-muted">
-              The address is shown on the card's page, so use one that customers
-              can visit or write to.
-            </p>
-            {text("addressLine1", "Building and street", {
-              required: true,
-              maxLength: 200,
-              autoComplete: "address-line1",
-            })}
-            {text("addressLine2", "Area or landmark (optional)", {
-              maxLength: 200,
-              autoComplete: "address-line2",
-            })}
-            <div className="grid gap-5 sm:grid-cols-2">
-              {text("city", "City", {
-                required: true,
-                maxLength: 80,
-                autoComplete: "address-level2",
-              })}
-              {text("pin", "PIN code", {
-                required: true,
-                minLength: 2,
-                maxLength: 20,
-                autoComplete: "postal-code",
-              })}
-              {text("state", "State", {
-                required: true,
-                maxLength: 80,
-                autoComplete: "address-level1",
-              })}
-              {text("country", "Country", {
-                required: true,
-                maxLength: 80,
-                autoComplete: "country-name",
-              })}
-            </div>
-          </>
-        )}
-
+        {step === "place" && <PlaceFields values={values} update={update} />}
         {step === "more" && (
           <CustomFieldsEditor
             fields={customSpecs}
@@ -436,56 +266,12 @@ export function CreateCard({
             description="Your community asks every business for these."
           />
         )}
-
         {step === "contact" && (
-          <>
-            {forMember && (
-              <p className="text-ink-muted">
-                Only the owner and the admins can see these. The phone number is
-                how they prove it's theirs.
-              </p>
-            )}
-            {text("ownerName", forMember ? "Owner's name" : "Person to ask for", {
-              required: true,
-              maxLength: 120,
-              autoComplete: forMember ? "off" : "name",
-            })}
-            <div className="grid gap-5 sm:grid-cols-2">
-              {text("ownerPhone", "WhatsApp number", {
-                type: "tel",
-                required: true,
-                minLength: 5,
-                maxLength: 24,
-                autoComplete: forMember ? "off" : "tel",
-              })}
-              {text("ownerEmail", "Email (optional)", {
-                type: "email",
-                maxLength: 254,
-                autoComplete: forMember ? "off" : "email",
-              })}
-            </div>
-            {!forMember && (
-              <fieldset className="space-y-3">
-                <legend className="mb-3 font-heading text-xl font-bold text-ink">
-                  Who can see these?
-                </legend>
-                <Option
-                  type="radio"
-                  title="Members"
-                  text="Anyone signed in to this community can call or message you."
-                  checked={!values.hideOwnerInfo}
-                  onChange={() => update({ hideOwnerInfo: false })}
-                />
-                <Option
-                  type="radio"
-                  title="Only me and the admins"
-                  text="Members can see your card, but not how to reach you."
-                  checked={values.hideOwnerInfo}
-                  onChange={() => update({ hideOwnerInfo: true })}
-                />
-              </fieldset>
-            )}
-          </>
+          <ContactFields
+            values={values}
+            update={update}
+            owner={forMember ? "unclaimed" : "me"}
+          />
         )}
       </StepForm>
     </>
