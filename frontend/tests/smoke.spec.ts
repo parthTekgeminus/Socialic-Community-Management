@@ -687,19 +687,23 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   // 5. Create a business listing from the account menu.
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Add business" }).click();
-  await page.locator('input[name="businessName"]').fill("Smoke Test Timber");
-  await page
-    .locator('select[name="category"]')
-    .selectOption("Packaging & Wood");
-  await page.locator('select[name="entityType"]').selectOption("LLP");
-  await page.locator('input[name="addressLine1"]').fill("10 Market Street");
-  await page.locator('input[name="city"]').fill("Surat");
-  await page.locator('input[name="state"]').fill("Gujarat");
-  await page.locator('input[name="country"]').fill("India");
-  await page.locator('input[name="pin"]').fill("395003");
-  await page.getByRole("button", { name: "Submit business listing" }).click();
+  await page.getByRole("button", { name: "Packaging & Wood" }).click();
+  await page.getByLabel("Business name").fill("Smoke Test Timber");
+  await page.getByLabel("Registered as").selectOption("LLP");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Teak" }).click();
+  await page.getByLabel("Website (optional)").fill("www.smoke-test.example");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Building and street").fill("10 Market Street");
+  await page.getByLabel("City").fill("Surat");
+  await page.getByLabel("PIN code").fill("395003");
+  await page.getByLabel("State").fill("Gujarat");
+  await expect(page.getByLabel("Country")).toHaveValue("India");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Person to ask for")).toHaveValue("Aarav Shah");
+  await page.getByRole("button", { name: "Publish my card" }).click();
   await expect(
-    page.getByRole("heading", { name: "Your listing was submitted" }),
+    page.getByRole("heading", { name: "Your card is live" }),
   ).toBeVisible();
 
   // 6. Edit the listing from Profile.
@@ -771,25 +775,25 @@ test("admin phonebook import preview and promote-to-listing flow", async ({
   // Promote existing contact into an unclaimed business listing.
   await page.getByRole("link", { name: "Promote to listing" }).first().click();
   await expect(
-    page.getByRole("heading", { name: "Add member business" }),
+    page.getByRole("heading", { name: "What do they do?" }),
   ).toBeVisible();
-  await expect(page.locator('input[name="businessName"]')).toHaveValue(
-    "Patel Logistics",
-  );
-  await page
-    .locator('select[name="category"]')
-    .selectOption("Packaging & Wood");
-  await page.locator('select[name="entityType"]').selectOption("LLP");
-  await page.locator('input[name="addressLine1"]').fill("5 Transport Nagar");
-  await page.locator('input[name="state"]').fill("Gujarat");
-  await page.locator('input[name="pin"]').fill("395010");
-  await page.getByRole("button", { name: "Publish unclaimed listing" }).click();
+  await page.getByRole("button", { name: "Packaging & Wood" }).click();
+  await expect(page.getByLabel("Business name")).toHaveValue("Patel Logistics");
+  await page.getByLabel("Registered as").selectOption("LLP");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Building and street").fill("5 Transport Nagar");
+  await page.getByLabel("PIN code").fill("395010");
+  await page.getByLabel("State").fill("Gujarat");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Owner's name")).toHaveValue("Kiran Patel");
+  await page.getByRole("button", { name: "Add business" }).click();
   await expect(
-    page.getByRole("heading", { name: "Member business added" }),
+    page.getByRole("heading", { name: "The business is listed" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Consent notice dispatched (dev)."),
-  ).toBeVisible();
+    page.getByRole("link", { name: "Send the owner the link" }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/919800000099\?text=/);
 });
 
 test("guests can open a shared business link without seeing phone numbers", async ({

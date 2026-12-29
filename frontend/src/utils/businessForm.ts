@@ -57,6 +57,20 @@ export function splitCommaList(value: string): string[] {
   ];
 }
 
+export function normalizeWebsite(value: string): string | null {
+  const text = value.trim();
+  if (!text) return "";
+  try {
+    const url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`);
+    const isWeb = url.protocol === "https:" || url.protocol === "http:";
+    return isWeb && /^[^.\s]+(\.[^.\s]+)+$/.test(url.hostname)
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createEmptyBusinessFormValues(
   owner?: OwnerDefaults | null,
 ): BusinessFormValues {
@@ -93,13 +107,11 @@ export function contactToBusinessFormValues(
     category: contact.category ?? "",
     subCategory: "",
     entityType: "",
-    tagline: contact.designation
-      ? `${contact.fullName} · ${contact.designation}`
-      : "",
-    description: contact.notes ?? "",
+    tagline: "",
+    description: "",
     websiteUrl: contact.websiteUrl ?? "",
-    specialities: contact.tags.join(", "),
-    keywords: contact.tags.join(", "),
+    specialities: "",
+    keywords: "",
     ownerName: contact.fullName,
     ownerPhone: contact.primaryPhone ?? contact.phones[0]?.number ?? "",
     ownerEmail: contact.emails[0] ?? "",

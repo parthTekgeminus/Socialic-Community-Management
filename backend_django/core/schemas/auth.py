@@ -19,7 +19,9 @@ def sanitize_public_user(membership: Membership) -> dict[str, Any]:
     }
     optional_map = {
         "alternatePhone": membership.alternate_phone,
-        "email": membership.email or acc.email,
+        "email": membership.email
+        if membership.is_profile_submitted
+        else membership.email or acc.email,
         "middleName": acc.middle_name,
         "designation": membership.designation,
         "employer": membership.employer,
