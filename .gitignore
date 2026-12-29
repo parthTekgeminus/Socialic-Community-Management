@@ -1,6 +1,55 @@
+# Environment & secrets (keep example templates)
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+
+# Node / TypeScript / Vite (frontend & legacy backend)
 node_modules/
 dist/
+dist-ssr/
+build/
+.vite/
+*.tsbuildinfo
+
+# Python / Django / FastAPI (backend_django & ai_service)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+/backend_django/staticfiles/
+/backend_django/media/
+/backend_django/db.sqlite3*
+
+# Testing / Playwright
+playwright-report/
+test-results/
+coverage/
+
+# Logs & temporary files
+logs/
 *.log
+npm-debug.log*
+*.tmp
+*.bak
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
