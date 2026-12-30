@@ -49,6 +49,8 @@ def sanitize_business_for_viewer(biz: Business, viewer: dict[str, Any] | None = 
     }
     if show_owner:
         dto["ownerContact"] = biz.owner_contact
+    if can_view_private and biz.verified_name:
+        dto["verifiedName"] = biz.verified_name
     for key, val in (
         ("ownerUid", biz.owner_uid),
         ("listedByUid", biz.listed_by_uid),

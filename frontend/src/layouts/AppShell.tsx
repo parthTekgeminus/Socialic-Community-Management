@@ -1,6 +1,19 @@
-import { Link, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router";
+import {
+  Link,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useNavigate,
+} from "react-router";
 import { MotionConfig, motion } from "framer-motion";
-import { BookUser, LogIn, LogOut, Plus, UserRound } from "lucide-react";
+import {
+  BadgeCheck,
+  BookUser,
+  LogIn,
+  LogOut,
+  Plus,
+  UserRound,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useIsAdmin, useReviewQueue } from "../hooks/useReview";
 import { cn } from "@/lib/utils";
 import { BRAND } from "../brand";
 import { CommunityLogo } from "../components/CommunityLogo";
@@ -19,6 +33,8 @@ import { BottomTabs } from "./BottomTabs";
 import { TOP_NAV, isActive } from "./navItems";
 
 export function AppShell() {
+  const isAdmin = useIsAdmin();
+  const toCheck = useReviewQueue().data?.total ?? 0;
   const user = useAuthStore((s) => s.user);
   const initializing = useAuthStore((s) => s.initializing);
   const logout = useAuthStore((s) => s.logout);
@@ -36,9 +52,7 @@ export function AppShell() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div
-        className={cn("flex min-h-dvh flex-col", user && "pb-20 md:pb-0")}
-      >
+      <div className={cn("flex min-h-dvh flex-col", user && "pb-20 md:pb-0")}>
         <header className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
             <Link to="/" className="flex min-w-0 items-center gap-3">
@@ -116,9 +130,7 @@ export function AppShell() {
                       />
                       My card
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => navigate("/contacts")}
-                    >
+                    <DropdownMenuItem onClick={() => navigate("/contacts")}>
                       <BookUser
                         aria-hidden="true"
                         className="size-4 text-ink-muted"
@@ -134,6 +146,15 @@ export function AppShell() {
                       />
                       Add business
                     </DropdownMenuItem>
+                    {isAdmin && (
+                      <DropdownMenuItem onClick={() => navigate("/review")}>
+                        <BadgeCheck
+                          aria-hidden="true"
+                          className="size-4 text-ink-muted"
+                        />
+                        Cards to check{toCheck > 0 && ` (${toCheck})`}
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={() => void handleLogout()}

@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { AdminCheck } from "../components/AdminCheck";
 import { BusinessCard } from "../components/BusinessCard";
 import { BusinessClaimDialog } from "../components/BusinessClaimDialog";
 import { ApiRequestError, getApiErrorMessage } from "../services/apiClient";
@@ -25,6 +26,7 @@ import {
   getBusinessById,
   type BusinessDirectoryItem,
 } from "../services/businessApi";
+import { useIsAdmin } from "../hooks/useReview";
 import { useAuthStore } from "../stores/useAuthStore";
 import { useTenantStore } from "../stores/useTenantStore";
 import { formatHostname, safeHttpUrl, whatsappUrl } from "../utils/formatters";
@@ -163,6 +165,7 @@ export function BusinessPage() {
   const communityName =
     useTenantStore((s) => s.tenant?.branding.name) ?? "this community";
   const [claimOpen, setClaimOpen] = useState(false);
+  const isAdmin = useIsAdmin();
 
   const query = useQuery({
     queryKey: ["businesses", "detail", businessId, user?.uid ?? "guest"],
@@ -235,8 +238,7 @@ export function BusinessPage() {
   const canEdit =
     Boolean(user) &&
     ((Boolean(business.ownerUid) && user?.uid === business.ownerUid) ||
-      user?.role === "community_admin" ||
-      user?.role === "super_admin");
+      isAdmin);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
@@ -284,6 +286,8 @@ export function BusinessPage() {
               admins can see it.
             </p>
           )}
+
+          {isAdmin && <AdminCheck business={business} />}
 
           {isUnclaimed && (
             <section className="flex flex-col gap-4 rounded-card bg-primary-soft p-5 sm:flex-row sm:items-center sm:justify-between">

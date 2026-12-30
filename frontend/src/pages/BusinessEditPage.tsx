@@ -16,6 +16,7 @@ import {
   TradeField,
 } from "../components/CardFields";
 import { CustomFieldsEditor } from "../components/CustomFieldsEditor";
+import { useIsAdmin } from "../hooks/useReview";
 import { useTaxonomiesQuery } from "../hooks/useTaxonomiesQuery";
 import { getApiErrorMessage } from "../services/apiClient";
 import {
@@ -70,6 +71,7 @@ function EditForm({
   const { hash } = useLocation();
   const queryClient = useQueryClient();
   const uid = useAuthStore((s) => s.user?.uid);
+  const isAdmin = useIsAdmin();
   const tenant = useTenantStore((s) => s.tenant);
   const customSpecs = tenant?.dataSchemas.businessFields ?? [];
 
@@ -84,6 +86,13 @@ function EditForm({
       ? "me"
       : "member";
   const path = `/businesses/${encodeURIComponent(business.businessId)}`;
+  // The tick belongs to the name an admin checked.
+  const checkedName =
+    business.verifiedName ??
+    (business.isVerified ? business.businessName : undefined);
+  const keepsTick =
+    values.businessName.trim() === checkedName ||
+    (isAdmin && business.isVerified);
 
   // My card links straight to an empty box, such as /edit#websiteUrl.
   useEffect(() => {
@@ -147,16 +156,27 @@ function EditForm({
         <CardPreview
           values={values}
           caption="How the card will look"
-          verified={business.isVerified}
+          verified={keepsTick}
           unclaimed={isUnclaimed}
         />
       </div>
 
-      <form onSubmit={(event) => void save(event)} className="min-w-0 space-y-8">
+      <form
+        onSubmit={(event) => void save(event)}
+        className="min-w-0 space-y-8"
+      >
         <section className="space-y-5">
           <h2 className="text-2xl text-ink">On the card</h2>
           <TradeField {...shared} categories={taxonomies.categories} />
-          <NameFields {...shared} countries={taxonomies.entityTypes} />
+          <NameFields
+            {...shared}
+            countries={taxonomies.entityTypes}
+            nameHint={
+              business.isVerified && !isAdmin
+                ? "Changing the name removes the verified tick until an admin checks it."
+                : undefined
+            }
+          />
         </section>
         <Section title={owner === "me" ? "What you offer" : "What they offer"}>
           <OfferFields
@@ -230,7 +250,8 @@ export function BusinessEditPage() {
   });
 
   const business = query.data;
-  const isMine = Boolean(business?.ownerUid) && business?.ownerUid === user?.uid;
+  const isMine =
+    Boolean(business?.ownerUid) && business?.ownerUid === user?.uid;
   const canEdit =
     isMine || user?.role === "community_admin" || user?.role === "super_admin";
   const isOthers = Boolean(business) && canEdit && !isMine;

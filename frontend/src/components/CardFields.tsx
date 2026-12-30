@@ -92,7 +92,11 @@ export function NameFields({
   values,
   update,
   countries,
-}: CardFieldsProps & { countries: TenantEntityTypeGroup[] }) {
+  nameHint,
+}: CardFieldsProps & { 
+  countries: TenantEntityTypeGroup[];
+  nameHint ?: string;
+}) {
   const isListed = countries.some((item) =>
     item.types.includes(values.entityType),
   );
@@ -108,6 +112,7 @@ export function NameFields({
       <TextField
         name="businessName"
         label="Business name"
+        hint={nameHint}
         values={values}
         update={update}
         required
@@ -367,7 +372,9 @@ export function ContactFields({
           <Option
             type="radio"
             title={
-              isMine ? "Only me and the admins" : "Only the owner and the admins"
+              isMine
+                ? "Only me and the admins"
+                : "Only the owner and the admins"
             }
             text="Members can see the card, but not these details."
             checked={values.hideOwnerInfo}

@@ -1,10 +1,5 @@
 import { Link } from "react-router";
-import {
-  ArrowRight,
-  Check,
-  MessageCircle,
-  Pencil,
-} from "lucide-react";
+import { ArrowRight, Check, MessageCircle, Pencil } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -17,6 +12,7 @@ import { useBusinessesQuery } from "../hooks/useBusinessesQuery";
 import { useContactsQuery } from "../hooks/useContactsQuery";
 import { useAuthStore } from "../stores/useAuthStore";
 import { useTenantStore } from "../stores/useTenantStore";
+import { useReviewQueue } from "../hooks/useReview";
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -108,7 +104,8 @@ function NextSteps() {
 
   if (!user || !mine.isSuccess || !contacts.isSuccess) return null;
 
-  const isAdmin = user.role === "community_admin" || user.role === "super_admin";
+  const isAdmin =
+    user.role === "community_admin" || user.role === "super_admin";
   const contactCount = contacts.data.total;
   const setup = [
     {
@@ -194,6 +191,7 @@ export function MemberHome() {
   const accessToken = useAuthStore((s) => s.accessToken);
   const tenant = useTenantStore((s) => s.tenant);
   const directory = useBusinessesQuery({ limit: 12, accessToken });
+  const toCheck = useReviewQueue().data?.total ?? 0;
 
   if (!user || !tenant) return null;
 
@@ -217,6 +215,18 @@ export function MemberHome() {
           <SearchBox />
         </div>
       </section>
+
+      {toCheck > 0 && (
+        <Link
+          to="/review"
+          className="flex items-center gap-3 rounded-card border-2 border-link bg-surface p-4 font-semibold text-ink transition-colors hover:bg-primary-soft"
+        >
+          {toCheck === 1
+            ? "1 card is waiting for you to check"
+            : `${toCheck} cards are waiting for you to check`}
+          <ArrowRight aria-hidden="true" className="ml-auto size-5 text-link" />
+        </Link>
+      )}
 
       {announcement && (
         <p className="rounded-card bg-info-soft p-4 text-info">

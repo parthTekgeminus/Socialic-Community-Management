@@ -114,6 +114,7 @@ export interface BusinessDirectoryItem {
   websiteUrl?: string;
   isVerified: boolean;
   publicationStatus: PublicationStatus;
+  verifiedName?: string;
   specialities: string[];
   keywords: string[];
   hideOwnerInfo: boolean;
@@ -237,6 +238,41 @@ export async function deleteBusiness(
       signal,
     },
   );
+}
+
+export interface ReviewQueue {
+  pending: BusinessDirectoryItem[];
+  renamed: BusinessDirectoryItem[];
+  total: number;
+}
+
+export interface ReviewInput {
+  action: "approve" | "give_tick" | "remove_tick";
+  /** The name the admin saw, so a newer name never gets the tick. */
+  businessName: string;
+}
+
+export async function getReviewQueue(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ReviewQueue> {
+  return requestJson<ReviewQueue>("/api/businesses/review", {
+    method: "GET",
+    accessToken,
+    signal,
+  });
+}
+
+export async function reviewBusiness(
+  accessToken: string,
+  businessId: string,
+  input: ReviewInput,
+): Promise<BusinessDirectoryItem> {
+  const response = await requestJson<{ business: BusinessDirectoryItem }>(
+    `/api/businesses/${encodeURIComponent(businessId)}/review`,
+    { method: "POST", body: input, accessToken },
+  );
+  return response.business;
 }
 
 export interface BusinessDirectoryQuery {

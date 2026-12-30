@@ -316,7 +316,20 @@ def business_claim_verify(request: HttpRequest, business_id: str) -> JsonRespons
     return res
 
 
-@csrf_exempt
+def _update_tick(biz: Business, new_name: str, role: str) -> None:
+    """The tick means an admin checked the name, so a new name needs a new check."""
+    if new_name == biz.business_name:
+        return
+    if new_name == biz.verified_name:
+        # They changed it back to the name that was checked.
+        biz.is_verified = True
+        biz.verified_name = ""
+    elif biz.is_verified and role not in ("community_admin", "super_admin"):
+        biz.is_verified = False
+        biz.verified_name = biz.business_name
+
+
+@csrf_exempt     
 @api_endpoint(["GET", "PATCH", "DELETE"])
 def business_detail(request: HttpRequest, business_id: str) -> JsonResponse:
     tenant = request.tenant
@@ -352,9 +365,13 @@ def business_detail(request: HttpRequest, business_id: str) -> JsonResponse:
 
     body = parse_json_body(request)
     fields = _extract_business_fields(tenant, body, partial=True)
-    for k, v in fields.items():
-        setattr(biz, k, v)
-    biz.save()
+    with transaction.atomic():
+        # Lock the card, so an edit can't undo an admin's review made at the same time.
+        biz = Business.objects.select_for_update(of=("self",)).select_related("community").get(pk=biz.pk)
+        _update_tick(biz, fields.get("business_name", biz.business_name), auth["role"])
+        for k, v in fields.items():
+            setattr(biz, k, v)
+        biz.save()
     _refresh_business_search_vector(biz.pk)
     request_business_index(tenant.community_id, biz.business_id)
     return JsonResponse({"business": sanitize_business_for_viewer(biz, auth)})

@@ -10,6 +10,7 @@ import { HomePage } from "./pages/HomePage"
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { MyCardPage } from "./pages/MyCardPage";
 import { MyDetailsPage } from "./pages/MyDetailsPage";
+import { ReviewPage } from "./pages/ReviewPage";
 import { SignInPage } from "./pages/SignInPage";
 import { BusinessPage } from "./pages/BusinessPage";
 
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: "businesses", element: <BusinessDirectoryPage /> },
+          { path: "review", element: <ReviewPage /> },
           { path: "contacts", element: <ContactsPage /> },
           { path: "dashboard", element: <Navigate to="/" replace /> },
           { path: "profile", element: <MyCardPage /> },

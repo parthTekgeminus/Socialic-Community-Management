@@ -109,6 +109,13 @@ export function OwnedCard({ business }: { business: BusinessDirectoryItem }) {
           </p>
         )}
 
+        {business.verifiedName && (
+          <p className="rounded-card bg-info-soft p-4 text-sm text-info">
+            You changed the name from {business.verifiedName}, so the verified
+            tick is off until an admin checks it.
+          </p>
+        )}
+
         {missing.length > 0 && (
           <div>
             <h3 className="text-lg text-ink">Help people choose you</h3>
@@ -116,7 +123,7 @@ export function OwnedCard({ business }: { business: BusinessDirectoryItem }) {
               {missing.map((part) => (
                 <li key={part.field}>
                   <Link
-                    to={`${path}/edit`}
+                    to={`${path}/edit#${part.field}`}
                     className="flex items-center gap-3 py-3 font-semibold text-ink hover:text-link"
                   >
                     {part.label}

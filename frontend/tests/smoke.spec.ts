@@ -116,7 +116,10 @@ const MOCK_USER = {
 
 async function setupMockApi(
   page: Page,
-  options: { role?: "member" | "community_admin" } = {},
+  options: {
+    role?: "member" | "community_admin";
+    needsApproval?: boolean;
+  } = {},
 ) {
   let signedIn = false;
   let nextId = 2;
@@ -220,6 +223,8 @@ async function setupMockApi(
       customFields: {},
     },
   ];
+
+  if (options.needsApproval) businesses[0].publicationStatus = "pending_review";
 
   await page.route("**/api/**", async (route) => {
     const request = route.request();
@@ -580,6 +585,22 @@ async function setupMockApi(
       return route.fulfill({ status: 201, json: { business: created } });
     }
 
+    if (path === "/api/businesses/review" && method === "GET") {
+      const pending = businesses.filter(
+        (b) => b.publicationStatus === "pending_review",
+      );
+      return route.fulfill({
+        json: { pending, renamed: [], total: pending.length },
+      });
+    }
+
+    if (path.endsWith("/review") && method === "POST") {
+      const found = businesses.find((b) => path.includes(b.businessId));
+      const { action } = request.postDataJSON() as { action: string };
+      if (found && action === "approve") found.publicationStatus = "published";
+      return route.fulfill({ json: { business: found } });
+    }
+
     if (path.startsWith("/api/businesses/")) {
       const businessId = decodeURIComponent(
         path.slice("/api/businesses/".length),
@@ -722,7 +743,7 @@ test("auth gating, theme presets, OTP sign-in, and business CRUD smoke flow", as
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Smoke Test Timber Updated" }),
-  );
+  ).toBeVisible();
 
   // 7. Delete the listing from Profile.
   await mainNav.getByRole("link", { name: "My card" }).click();
@@ -930,4 +951,22 @@ test("members can update their details from My card", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByText("Director, Shah Exports")).toBeVisible();
+});
+
+test("admins can approve a new card", async ({ page }) => {
+  await setupMockApi(page, { role: "community_admin", needsApproval: true });
+
+  await page.goto("/sign-in");
+  await page.getByLabel("Mobile number").fill("9800000001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
+
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Cards to check (1)" }).click();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Narmada Timber & Crates is live.",
+  );
+  await expect(page.getByText("Nothing to check right now.")).toBeVisible();
 });

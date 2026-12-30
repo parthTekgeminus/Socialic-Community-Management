@@ -23,14 +23,20 @@ class Business(TimeStampedModel):
         PUBLISHED = "published", "Published"
 
     business_id = models.CharField(max_length=64, unique=True)
-    community = models.ForeignKey(Community, on_delete=models.CASCADE, related_name="businesses")
-    owner_uid = models.CharField(max_length=64, null=True, blank=True, db_index=True)
+    community = models.ForeignKey(
+        Community, on_delete=models.CASCADE, related_name="businesses")
+    owner_uid = models.CharField(
+        max_length=64, null=True, blank=True, db_index=True)
     listed_by_uid = models.CharField(max_length=64, null=True, blank=True)
-    listed_via = models.CharField(max_length=24, choices=ListedVia.choices, default=ListedVia.SELF)
+    listed_via = models.CharField(
+        max_length=24, choices=ListedVia.choices, default=ListedVia.SELF)
     referred_by_uid = models.CharField(max_length=64, null=True, blank=True)
-    claim_status = models.CharField(max_length=16, choices=ClaimStatus.choices, default=ClaimStatus.CLAIMED)
+    claim_status = models.CharField(
+        max_length=16, choices=ClaimStatus.choices, default=ClaimStatus.CLAIMED)
     claimed_at = models.DateTimeField(null=True, blank=True)
     is_verified = models.BooleanField(default=False)
+    # The name an admin last checked. Only set while a new name waits for a check.
+    verified_name = models.CharField(max_length=200, blank=True, default="")
     publication_status = models.CharField(
         max_length=20, choices=PublicationStatus.choices, default=PublicationStatus.PUBLISHED
     )
@@ -60,9 +66,11 @@ class Business(TimeStampedModel):
     class Meta:
         db_table = "businesses"
         indexes = [
-            models.Index(fields=["community", "publication_status", "-is_verified", "business_name"]),
+            models.Index(
+                fields=["community", "publication_status", "-is_verified", "business_name"]),
             models.Index(fields=["community", "owner_uid"]),
-            models.Index(fields=["community", "claim_status", "listed_by_uid"]),
+            models.Index(
+                fields=["community", "claim_status", "listed_by_uid"]),
             models.Index(fields=["community", "category", "primary_city"]),
             GinIndex(fields=["search_vector"], name="biz_search_vec_gin"),
             HnswIndex(
@@ -85,7 +93,8 @@ class Contact(TimeStampedModel):
         COMMUNITY_INVITED = "community_invited", "Community Invited"
 
     contact_id = models.CharField(max_length=64, unique=True)
-    community = models.ForeignKey(Community, on_delete=models.CASCADE, related_name="contacts")
+    community = models.ForeignKey(
+        Community, on_delete=models.CASCADE, related_name="contacts")
     owner_uid = models.CharField(max_length=64)
     is_external_business = models.BooleanField(default=True)
     linked_business_id = models.CharField(max_length=64, null=True, blank=True)
@@ -108,7 +117,8 @@ class Contact(TimeStampedModel):
     notes = models.TextField(blank=True, default="")
     tags = models.JSONField(default=list, blank=True)
     recent_interactions = models.JSONField(default=list, blank=True)
-    visibility = models.CharField(max_length=24, choices=Visibility.choices, default=Visibility.PRIVATE)
+    visibility = models.CharField(
+        max_length=24, choices=Visibility.choices, default=Visibility.PRIVATE)
     custom_fields = models.JSONField(default=dict, blank=True)
     embedding = VectorField(dimensions=EMBEDDING_DIM, null=True, blank=True)
 
@@ -117,7 +127,8 @@ class Contact(TimeStampedModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["community", "owner_uid", "primary_phone"],
-                condition=Q(primary_phone__isnull=False) & ~Q(primary_phone=""),
+                condition=Q(primary_phone__isnull=False) & ~Q(
+                    primary_phone=""),
                 name="uniq_contact_phone_per_owner",
             ),
         ]
