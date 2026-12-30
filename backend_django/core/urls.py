@@ -1,6 +1,6 @@
 from django.urls import path
 
-from core.routes import auth, businesses, community_settings, contacts, health, platform, reviews, search, tenant
+from core.routes import auth, businesses, community_settings, contacts, health, members, platform, reviews, search, tenant
 
 urlpatterns = [
     path("health", health.health),
@@ -14,7 +14,8 @@ urlpatterns = [
     path("api/auth/logout", auth.auth_logout),
     path("api/auth/me", auth.auth_me),
     path("api/profile", auth.profile_view),
-    path("api/members/<str:uid>/role", auth.member_update_role),
+    path("api/members", members.members_list),
+    path("api/members/<str:uid>/role", members.member_role),
     path("api/businesses", businesses.businesses_collection),
     path("api/businesses/on-behalf", businesses.business_on_behalf),
     path("api/businesses/<str:business_id>/claim/request",

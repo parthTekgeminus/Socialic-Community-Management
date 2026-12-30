@@ -11,7 +11,6 @@ from core.services.auth_service import (
     clear_refresh_cookie,
     request_otp_challenge,
     require_auth,
-    require_role,
     revoke_refresh_session,
     rotate_refresh_session,
     set_refresh_cookie,
@@ -171,28 +170,3 @@ def profile_view(request: HttpRequest) -> JsonResponse:
         raise ApiError(409, "EMAIL_ALREADY_IN_USE", "That email is already registered in this community") from exc
 
     return JsonResponse({"profile": sanitize_public_user(membership)})
-
-
-@csrf_exempt
-@api_endpoint(["PATCH"])
-def member_update_role(request: HttpRequest, uid: str) -> JsonResponse:
-    auth = require_auth(request)
-    require_role(auth, "community_admin", "super_admin")
-    body = parse_json_body(request)
-    new_role = str(body.get("role", "")).strip()
-    if new_role not in ("member", "community_admin"):
-        raise ApiError(400, "VALIDATION_ERROR", "role must be 'member' or 'community_admin'")
-
-    membership = (
-        Membership.objects.select_related("account", "community", "chapter")
-        .filter(community=request.tenant, uid=uid)
-        .first()
-    )
-    if not membership:
-        raise ApiError(404, "USER_NOT_FOUND", "Member not found in this community")
-    if membership.role == Membership.Role.SUPER_ADMIN and auth["role"] != "super_admin":
-        raise ApiError(403, "FORBIDDEN", "Cannot modify a super_admin")
-
-    membership.role = new_role
-    membership.save(update_fields=["role", "updated_at"])
-    return JsonResponse({"user": sanitize_public_user(membership)})
