@@ -1,4 +1,5 @@
 import { BusinessCard } from "./BusinessCard";
+import { RevealItem } from "./motion/Reveal";
 
 export interface BusinessCardItem {
   businessId: string;
@@ -14,8 +15,8 @@ export interface BusinessCardItem {
 export function BusinessCardGrid({ items }: { items: BusinessCardItem[] }) {
   return (
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((item) => (
-        <li key={item.businessId}>
+      {items.map((item, index) => (
+        <RevealItem key={item.businessId} index={index}>
           <BusinessCard
             name={item.businessName}
             category={item.category}
@@ -25,7 +26,7 @@ export function BusinessCardGrid({ items }: { items: BusinessCardItem[] }) {
             unclaimed={item.claimStatus === "unclaimed"}
             to={`/businesses/${encodeURIComponent(item.businessId)}`}
           />
-        </li>
+        </RevealItem>
       ))}
     </ul>
   );

@@ -1,31 +1,32 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  ArrowLeft,
-  ArrowRight,
-} from "lucide-react";
-import { CardStack } from "../components/CardStack";
-import { CommunityLogo } from "../components/CommunityLogo";
+import { ArrowLeft, ArrowRight, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { CodeInput } from "../components/CodeInput";
+import { SearchScene } from "../components/SearchScene";
+import { SplitScreen } from "../layouts/SplitScreen";
 import { useAuthStore } from "../stores/useAuthStore";
 import { useTenantStore } from "../stores/useTenantStore";
+import { safePath } from "../utils/returnPath";
 
+const SLIDE = { type: "spring", stiffness: 320, damping: 32 } as const;
+
+/** Mobile number first, then the code. New people carry on to /welcome. */
 export function SignInPage() {
   const location = useLocation();
-  const communityName = useTenantStore((s) => s.tenant?.branding.name) ?? "Socialic";
   const [searchParams] = useSearchParams();
-  const from = (location.state as { from?: string } | null)?.from;
-  const redirectParam = searchParams.get("redirect");
-  const target =
-    from?.startsWith("/") && !from.startsWith("//")
-      ? from
-      : redirectParam?.startsWith("/") && !redirectParam.startsWith("//")
-        ? redirectParam
-        : "/";
+  const communityName =
+    useTenantStore((s) => s.tenant?.branding.name) ?? "Socialic";
+  const wanted =
+    safePath((location.state as { from?: unknown } | null)?.from) ??
+    safePath(searchParams.get("redirect")) ??
+    "/";
+  // New people see /welcome anyway, and nobody else needs it.
+  const target = wanted === "/welcome" ? "/" : wanted;
 
   const {
     user,
@@ -42,240 +43,221 @@ export function SignInPage() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [wait, setWait] = useState(0);
-  const otpRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (wait <= 0) return;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setWait((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
   }, [wait]);
 
   if (user) {
-    return <Navigate to={target} replace />;
+    // Someone without a name has just joined, so ask who they are.
+    const isNew = !user.firstName && !user.lastName;
+    return (
+      <Navigate
+        to={isNew ? "/welcome" : target}
+        replace
+        state={isNew ? { from: target } : undefined}
+      />
+    );
   }
 
-  const onPhone = async (e: SubmitEvent) => {
-    e.preventDefault();
+  const sendCode = async (event: SubmitEvent) => {
+    event.preventDefault();
     if (await requestOtp(phone)) {
       setOtp("");
       setWait(30);
-      setTimeout(() => otpRef.current?.focus(), 50);
     }
   };
 
-  const onCode = async (e: SubmitEvent) => {
-    e.preventDefault();
+  const checkCode = async (event: SubmitEvent) => {
+    event.preventDefault();
     await verifyOtp(otp);
   };
 
   const resend = async () => {
     if (wait > 0 || !challenge) return;
-    if (await requestOtp(challenge.phone)) setWait(30);
+    if (await requestOtp(challenge.phone)) {
+      setOtp("");
+      setWait(30);
+    }
   };
 
+  const problem = error && (
+    <motion.p
+      role="alert"
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="text-sm font-semibold text-danger"
+    >
+      {error}
+    </motion.p>
+  );
+
   return (
-    <div className="relative grid min-h-[calc(100dvh-8rem)] overflow-hidden lg:grid-cols-2">
-      <aside className="hidden flex-col justify-center gap-10 bg-primary p-12 text-on-primary lg:flex">
-        <p className="max-w-md font-heading text-4xl leading-tight font-bold">
-          Every member's business, one search away.
+    <SplitScreen
+      picture={
+        <>
+          <p className="mx-auto mb-10 hidden max-w-lg text-center font-heading text-4xl leading-tight font-bold text-balance lg:block xl:text-5xl">
+            Every member's business, one search away.
+          </p>
+          <SearchScene />
+        </>
+      }
+    >
+      {initializing ? (
+        <p className="flex items-center gap-2 text-ink-muted">
+          <Spinner label="Checking your session" />
+          Checking your session…
         </p>
-        <CardStack className="w-full max-w-md" />
-      </aside>
+      ) : (
+        <AnimatePresence mode="wait" initial={false}>
+          {!challenge ? (
+            <motion.form
+              key="phone"
+              onSubmit={(event) => void sendCode(event)}
+              initial={{ opacity: 0, x: -40 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -40, transition: { duration: 0.15 } }}
+              transition={SLIDE}
+              className="space-y-6"
+            >
+              <div>
+                <h1 className="text-3xl leading-tight text-ink sm:text-4xl">
+                  Sign in or join {communityName}
+                </h1>
+                <p className="mt-3 text-lg text-ink-muted">
+                  Enter your number and we'll send a 6-digit code on WhatsApp.
+                  There's no password.
+                </p>
+              </div>
 
-      <section className="flex items-center justify-center px-4 py-12 sm:px-6">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.45 }}
-          className="w-full max-w-md rounded-card border border-line bg-surface p-8 shadow-card"
-        >
-          {initializing ? (
-            <p className="flex items-center gap-2 py-8 text-ink-muted">
-              <Spinner label="Checking your session" />
-              Checking your session…
-            </p>
+              <div className="space-y-2">
+                <Label htmlFor="signin-phone">Mobile number</Label>
+                <Input
+                  id="signin-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="98000 00001"
+                  required
+                  aria-describedby="signin-phone-hint"
+                  aria-invalid={error ? true : undefined}
+                  value={phone}
+                  onChange={(event) => {
+                    setPhone(event.target.value);
+                    clearError();
+                  }}
+                  className="h-16 border-2 px-4 text-xl font-semibold tracking-wide"
+                />
+                <p id="signin-phone-hint" className="text-sm text-ink-muted">
+                  Indian numbers can skip +91.
+                </p>
+                {problem}
+              </div>
+
+              <Button
+                type="submit"
+                disabled={submitting || phone.trim().length < 6}
+                className="group h-14 w-full text-lg"
+              >
+                {submitting ? (
+                  <Spinner label="Please wait" />
+                ) : (
+                  <MessageCircle aria-hidden="true" className="size-5" />
+                )}
+                {submitting ? "Sending code…" : "Send code"}
+                {!submitting && (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-5 transition-transform group-hover:translate-x-1"
+                  />
+                )}
+              </Button>
+
+              <p className="text-ink-muted">
+                Looking for a different community?{" "}
+                <Link
+                  to="/get-started"
+                  className="font-semibold text-link hover:underline"
+                >
+                  Find it or start one
+                </Link>
+              </p>
+            </motion.form>
           ) : (
-            <AnimatePresence mode="wait">
-              {!challenge ? (
-                <motion.form
-                  key="phone"
-                  onSubmit={(e) => void onPhone(e)}
-                  initial={{ opacity: 0, x: -16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 16 }}
-                >
-                  <CommunityLogo size={48} />
-                  <h1 className="mt-5 text-3xl text-ink">
-                    Sign in to {communityName}
-                  </h1>
-                  <p className="mt-2 text-ink-muted">
-                    We'll send a 6-digit code to your WhatsApp. If you're new,
-                    this creates your account.
-                    {target !== "/" &&
-                      " You'll then go back to the page you wanted."}
-                  </p>
+            <motion.form
+              key="code"
+              onSubmit={(event) => void checkCode(event)}
+              initial={{ opacity: 0, x: 40 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 40, transition: { duration: 0.15 } }}
+              transition={SLIDE}
+              onAnimationStart={() => codeRef.current?.focus()}
+              className="space-y-6"
+            >
+              <div>
+                <h1 className="text-3xl leading-tight text-ink sm:text-4xl">
+                  Enter your code
+                </h1>
+                <p className="mt-3 text-lg text-ink-muted">
+                  {challenge.provider === "dev"
+                    ? "Test mode: no WhatsApp message is sent. Use your test code for "
+                    : "We sent it on WhatsApp to "}
+                  <strong className="whitespace-nowrap text-ink">
+                    {challenge.phone}
+                  </strong>
+                  . It works for 5 minutes.
+                </p>
+              </div>
 
-                  <div className="mt-6 space-y-1.5">
-                    <Label htmlFor="signin-phone">
-                      Mobile number{" "}
-                      <span aria-hidden="true" className="text-danger">
-                        *
-                      </span>
-                    </Label>
-                    <p className="text-xs text-ink-muted">
-                      Indian numbers can skip +91.
-                    </p>
-                    <Input
-                      id="signin-phone"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      placeholder="98000 00001"
-                      required
-                      aria-invalid={error ? true : undefined}
-                      value={phone}
-                      onChange={(e) => {
-                        setPhone(e.target.value);
-                        clearError();
-                      }}
-                    />
-                    {error && (
-                      <p role="alert" className="text-xs text-danger">
-                        {error}
-                      </p>
-                    )}
-                  </div>
-                  <div className="mt-6">
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      size="lg"
-                      disabled={submitting || phone.trim().length < 6}
-                    >
-                      {submitting ? (
-                        <>
-                          <Spinner label="Sending code" />
-                          Sending code…
-                        </>
-                      ) : (
-                        <>
-                          Send code <ArrowRight aria-hidden="true" />
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                  <p className="mt-5 border-t border-line pt-4 text-center text-xs text-ink-muted">
-                    Want to start a community or join a different one?{" "}
-                    <Link
-                      to="/get-started"
-                      className="font-semibold text-link hover:underline"
-                    >
-                      Get started
-                    </Link>
-                  </p>
-                </motion.form>
-              ) : (
-                <motion.form
-                  key="code"
-                  onSubmit={(e) => void onCode(e)}
-                  initial={{ opacity: 0, x: 16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -16 }}
+              <div className="space-y-2">
+                <Label htmlFor="signin-otp">6-digit code</Label>
+                <CodeInput
+                  ref={codeRef}
+                  id="signin-otp"
+                  value={otp}
+                  invalid={Boolean(error)}
+                  onChange={(code) => {
+                    setOtp(code);
+                    clearError();
+                  }}
+                />
+                {problem}
+              </div>
+
+              <Button
+                type="submit"
+                disabled={submitting || otp.length !== 6}
+                className="h-14 w-full text-lg"
+              >
+                {submitting && <Spinner label="Please wait" />}
+                {submitting ? "Checking…" : "Verify and sign in"}
+              </Button>
+
+              <div className="flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={resetChallenge}
+                  className="flex items-center gap-1.5 font-semibold text-ink-muted hover:text-ink"
                 >
-                  <CommunityLogo size={48} />
-                  <h1 className="mt-5 text-3xl text-ink">Enter your code</h1>
-                  <p className="mt-2 text-ink-muted">
-                    {challenge.provider === "dev" ? (
-                      <>
-                        Test mode: no WhatsApp message is sent. Use your test
-                        code for{" "}
-                        <span className="font-semibold text-ink">
-                          {challenge.phone}
-                        </span>
-                        .
-                      </>
-                    ) : (
-                      <>
-                        We sent a 6-digit code on WhatsApp to{" "}
-                        <span className="font-semibold text-ink">
-                          {challenge.phone}
-                        </span>
-                        . It is valid for 5 minutes.
-                      </>
-                    )}
-                  </p>
-                  <div className="mt-6 space-y-1.5">
-                    <Label htmlFor="signin-otp">
-                      6-digit code{" "}
-                      <span aria-hidden="true" className="text-danger">
-                        *
-                      </span>
-                    </Label>
-                    <Input
-                      id="signin-otp"
-                      ref={otpRef}
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={6}
-                      required
-                      aria-invalid={error ? true : undefined}
-                      value={otp}
-                      className="h-12 text-center text-2xl tracking-[0.5em]"
-                      onChange={(e) => {
-                        setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-                        clearError();
-                      }}
-                    />
-                    {error && (
-                      <p role="alert" className="text-xs text-danger">
-                        {error}
-                      </p>
-                    )}
-                  </div>
-                  <div className="mt-6 space-y-3">
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      size="lg"
-                      disabled={submitting || otp.length !== 6}
-                    >
-                      {submitting && <Spinner label="Checking" />}
-                      {submitting ? "Checking…" : "Verify and sign in"}
-                    </Button>
-                    <div className="flex items-center justify-between text-sm">
-                      <button
-                        type="button"
-                        onClick={resetChallenge}
-                        className="flex items-center gap-1 font-semibold text-ink-muted hover:text-ink"
-                      >
-                        <ArrowLeft aria-hidden="true" className="size-4" />{" "}
-                        Change number
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void resend()}
-                        disabled={wait > 0 || submitting}
-                        className="font-semibold text-link disabled:text-ink-muted"
-                      >
-                        {wait > 0 ? `Resend in ${wait}s` : "Resend code"}
-                      </button>
-                    </div>
-                  </div>
-                  <p className="mt-5 border-t border-line pt-4 text-center text-xs text-ink-muted">
-                    Want to start a community or join a different one?{" "}
-                    <Link
-                      to="/get-started"
-                      className="font-semibold text-link hover:underline"
-                    >
-                      Get started
-                    </Link>
-                  </p>
-                </motion.form>
-              )}
-            </AnimatePresence>
+                  <ArrowLeft aria-hidden="true" className="size-4" /> Change
+                  number
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void resend()}
+                  disabled={wait > 0 || submitting}
+                  className="font-semibold text-link tabular-nums disabled:text-ink-muted"
+                >
+                  {wait > 0 ? `Resend in ${wait}s` : "Resend code"}
+                </button>
+              </div>
+            </motion.form>
           )}
-        </motion.div>
-      </section>
-    </div>
+        </AnimatePresence>
+      )}
+    </SplitScreen>
   );
 }

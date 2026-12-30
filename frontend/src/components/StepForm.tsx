@@ -1,14 +1,18 @@
 import {
   useEffect,
   useRef,
+  useState,
   type ReactNode,
   type SubmitEvent,
 } from "react";
+import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { Tilt } from "./motion/Tilt";
+import { TradePattern } from "./TradePattern";
 
 /** A label, its input and an optional hint. */
 export function Field({
@@ -95,6 +99,12 @@ export function StepForm({
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  // New questions come from the right, and Back brings them from the left.
+  const [last, setLast] = useState({ index, from: 48 });
+  if (last.index !== index) {
+    setLast({ index, from: index > last.index ? 48 : -48 });
+  }
+
   useEffect(() => {
     headingRef.current?.focus();
   }, [index]);
@@ -108,7 +118,9 @@ export function StepForm({
     <div
       className={cn(
         "mx-auto grid grid-cols-1 gap-10",
-        preview ? "max-w-5xl lg:grid-cols-[minmax(0,1fr)_22rem]" : "max-w-3xl",
+        preview
+          ? "max-w-6xl lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-14"
+          : "max-w-3xl",
       )}
     >
       <form onSubmit={submit} className="min-w-0">
@@ -119,35 +131,44 @@ export function StepForm({
           {Array.from({ length: total }, (_, position) => (
             <span
               key={position}
-              className={cn(
-                "h-1.5 flex-1 rounded-full",
-                position <= index ? "bg-primary" : "bg-line",
-              )}
-            />
+              className="h-2 flex-1 overflow-hidden rounded-full bg-line"
+            >
+              <motion.span
+                initial={false}
+                animate={{ x: position <= index ? "0%" : "-101%" }}
+                transition={{ type: "spring", stiffness: 200, damping: 28 }}
+                className="block h-full rounded-full bg-primary"
+              />
+            </span>
           ))}
         </div>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="mt-8 scroll-mt-24 text-3xl text-ink outline-none sm:text-4xl"
-        >
-          {title}
-        </h1>
-
-        <div
+        <motion.div
           key={index}
-          className="mt-6 space-y-5 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in"
+          initial={{ opacity: 0, x: last.from }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ type: "spring", stiffness: 300, damping: 32 }}
         >
-          {children}
-          {error && (
-            <p
-              role="alert"
-              className="rounded-field bg-danger-soft p-3 text-sm font-semibold text-danger"
-            >
-              {error}
-            </p>
-          )}
-        </div>
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="mt-8 scroll-mt-24 text-4xl leading-tight text-ink outline-none sm:text-5xl"
+          >
+            {title}
+          </h1>
+          <div className="mt-8 space-y-5">
+            {children}
+            {error && (
+              <motion.p
+                role="alert"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-field bg-danger-soft p-3 text-sm font-semibold text-danger"
+              >
+                {error}
+              </motion.p>
+            )}
+          </div>
+        </motion.div>
 
         <div className="mt-8 flex gap-3">
           <Button
@@ -179,7 +200,10 @@ export function StepForm({
             !previewOnPhone && "hidden",
           )}
         >
-          {preview}
+          <div className="relative isolate overflow-hidden rounded-3xl bg-primary-soft p-5 text-link sm:p-10">
+            <TradePattern />
+            <Tilt>{preview}</Tilt>
+          </div>
         </div>
       )}
     </div>

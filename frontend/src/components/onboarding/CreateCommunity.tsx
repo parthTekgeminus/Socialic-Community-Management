@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
-import { UserRound, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useCommunitiesQuery } from "../../hooks/useCommunitiesQuery";
 import { ApiRequestError, getApiErrorMessage } from "../../services/apiClient";
@@ -19,8 +18,10 @@ import {
   type CommunityDraft,
 } from "../../utils/communityDraft";
 import { AccessChoice } from "../AccessChoice";
+import { CodeInput } from "../CodeInput";
 import { Field, Option, StepForm } from "../StepForm";
 import { CommunityPreview } from "./CommunityPreview";
+import { KindPicture } from "./KindPicture";
 import { ThemePicker } from "./ThemePicker";
 
 const STEPS = ["kind", "name", "look", "access", "you", "code"] as const;
@@ -177,7 +178,8 @@ export function CreateCommunity({
       if (codeStillWorks) goTo("code");
       else void sendCode();
     } else if (step === "code") {
-      void create();
+      if (otp.length === 6) void create();
+      else setError("Enter all 6 digits.");
     }
   };
 
@@ -208,13 +210,11 @@ export function CreateCommunity({
             [
               {
                 kind: "organization",
-                icon: Users,
                 title: "A group",
                 text: "An association, trade body, alumni group or club whose members do business together.",
               },
               {
                 kind: "individual",
-                icon: UserRound,
                 title: "Just me",
                 text: "Your own network: the suppliers, customers and friends you'd recommend to others.",
               },
@@ -227,10 +227,10 @@ export function CreateCommunity({
                 update({ kind: choice.kind });
                 goTo("name");
               }}
-              className="flex flex-col items-start rounded-card border-2 border-line bg-surface p-6 text-left transition-colors hover:border-link hover:bg-primary-soft"
+              className="group flex flex-col items-start rounded-2xl border-2 border-line bg-surface p-6 text-left transition hover:-translate-y-1 hover:border-link hover:bg-primary-soft"
             >
-              <choice.icon aria-hidden="true" className="size-8 text-link" />
-              <span className="mt-8 font-heading text-2xl font-bold text-ink">
+              <KindPicture kind={choice.kind} />
+              <span className="mt-6 font-heading text-2xl font-bold text-ink">
                 {choice.title}
               </span>
               <span className="mt-1 text-ink-muted">{choice.text}</span>
@@ -404,20 +404,14 @@ export function CreateCommunity({
             for 5 minutes.
           </p>
           <Field id="owner-code" label="6-digit code">
-            <Input
+            <CodeInput
               id="owner-code"
-              required
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              title="6 digits"
-              maxLength={6}
               value={otp}
-              onChange={(event) => {
-                setOtp(event.target.value.replace(/\D/g, ""));
+              invalid={Boolean(error)}
+              onChange={(code) => {
+                setOtp(code);
                 setError(null);
               }}
-              className="h-14 text-center text-2xl tracking-[0.5em]"
             />
           </Field>
           <button

@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { motion } from "framer-motion";
 import { ArrowRight, Check, MessageCircle, Pencil } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,6 +9,9 @@ import { BusinessCardGrid } from "../components/BusinessCardGrid";
 import { CategoryTiles } from "../components/CategoryTiles";
 import { EmptyCard } from "@/components/EmptyCard";
 import { SearchBox } from "../components/SearchBox";
+import { Reveal } from "../components/motion/Reveal";
+import { Tilt } from "../components/motion/Tilt";
+import { TradePattern } from "../components/TradePattern";
 import { useBusinessesQuery } from "../hooks/useBusinessesQuery";
 import { useContactsQuery } from "../hooks/useContactsQuery";
 import { useAuthStore } from "../stores/useAuthStore";
@@ -53,14 +57,16 @@ function MyCard() {
 
   return (
     <div className="max-w-lg">
-      <BusinessCard
-        name={business.businessName}
-        category={business.category}
-        tagline={business.tagline}
-        city={business.addresses[0]?.city}
-        verified={business.isVerified}
-        to={path}
-      />
+      <Tilt>
+        <BusinessCard
+          name={business.businessName}
+          category={business.category}
+          tagline={business.tagline}
+          city={business.addresses[0]?.city}
+          verified={business.isVerified}
+          to={path}
+        />
+      </Tilt>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {business.publicationStatus === "published" ? (
           <a
@@ -177,9 +183,20 @@ function NextSteps() {
         ))}
       </ul>
       {settingUp && (
-        <p className="mt-3 text-sm text-ink-muted">
+        <div className="mt-4 flex items-center gap-3 text-sm text-ink-muted">
+          <span
+            aria-hidden="true"
+            className="h-2 flex-1 overflow-hidden rounded-full bg-line"
+          >
+            <motion.span
+              initial={{ x: "-100%" }}
+              animate={{ x: `${(doneCount / setup.length - 1) * 100}%` }}
+              transition={{ type: "spring", stiffness: 60, damping: 16 }}
+              className="block h-full rounded-full bg-primary"
+            />
+          </span>
           {doneCount} of {setup.length} done
-        </p>
+        </div>
       )}
     </section>
   );
@@ -203,7 +220,8 @@ export function MemberHome() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-6 sm:px-6">
-      <section className="rounded-card bg-primary px-5 py-8 text-on-primary sm:px-10 sm:py-12">
+      <section className="relative isolate overflow-hidden rounded-3xl bg-primary px-5 py-8 text-on-primary sm:px-10 sm:py-14">
+        <TradePattern />
         <h1 className="text-3xl sm:text-4xl">
           {greeting()}
           {user.firstName && `, ${user.firstName}`}
@@ -245,20 +263,28 @@ export function MemberHome() {
       <CategoryTiles title="Browse by trade" />
 
       {others.length > 0 && (
-        <section>
+        <Reveal>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="text-2xl text-ink">
               Businesses in {tenant.branding.name}
             </h2>
-            <Link
-              to="/businesses"
-              className="font-semibold text-link hover:underline"
-            >
-              See all businesses
-            </Link>
+            <span className="flex flex-wrap gap-x-6 gap-y-1">
+              <Link
+                to="/businesses"
+                className="font-semibold text-link hover:underline"
+              >
+                See all businesses
+              </Link>
+              <Link
+                to="/members"
+                className="font-semibold text-link hover:underline"
+              >
+                See all members
+              </Link>
+            </span>
           </div>
           <BusinessCardGrid items={others} />
-        </section>
+        </Reveal>
       )}
     </div>
   );

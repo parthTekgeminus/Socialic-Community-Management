@@ -7,6 +7,10 @@ import { useCommunitiesQuery } from "../../hooks/useCommunitiesQuery";
 import { useTenantStore } from "../../stores/useTenantStore";
 import { resolveTheme } from "../../theme/resolveTheme";
 import { initialsOf } from "../../utils/formatters";
+import { RevealItem } from "../motion/Reveal";
+import { TradePattern } from "../TradePattern";
+
+const GRID = "grid gap-5 sm:grid-cols-2 lg:grid-cols-3";
 
 /** Every community on Socialic, each in its own colour. */
 export function JoinCommunity() {
@@ -16,9 +20,10 @@ export function JoinCommunity() {
 
   if (isPending) {
     return (
-      <div aria-busy="true" className="space-y-3">
-        <Skeleton className="h-20 rounded-card" />
-        <Skeleton className="h-20 rounded-card" />
+      <div aria-busy="true" className={GRID}>
+        <Skeleton className="h-52 rounded-2xl" />
+        <Skeleton className="h-52 rounded-2xl" />
+        <Skeleton className="h-52 rounded-2xl" />
       </div>
     );
   }
@@ -36,7 +41,7 @@ export function JoinCommunity() {
 
   if (data.length === 0) {
     return (
-      <p className="text-ink-muted">
+      <p className="text-lg text-ink-muted">
         There are no communities yet. Yours can be the first.
       </p>
     );
@@ -48,7 +53,7 @@ export function JoinCommunity() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {data.length > 5 && (
         <Input
           type="search"
@@ -56,48 +61,53 @@ export function JoinCommunity() {
           placeholder="Find a community"
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
-          className="h-12 text-base"
+          className="h-14 max-w-xl border-2 text-lg"
         />
       )}
       {matches.length === 0 && (
-        <p className="text-ink-muted">No community matches "{filter}".</p>
+        <p className="text-ink-muted">No community matches “{filter}”.</p>
       )}
-      <ul className="space-y-3">
-        {matches.map((community) => (
-          <li key={community.communityId}>
+      <ul className={GRID}>
+        {matches.map((community, index) => (
+          <RevealItem key={community.communityId} index={index}>
             <a
               href={
                 community.slug === currentSlug
                   ? "/sign-in"
                   : community.signInUrl
               }
-              className="flex items-center gap-4 rounded-card border border-line bg-surface p-4 transition-colors hover:border-link hover:bg-primary-soft"
+              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition-transform duration-300 hover:-translate-y-1.5"
             >
               <span
                 aria-hidden="true"
                 style={
                   resolveTheme(null, community.themeId).vars as CSSProperties
                 }
-                className="grid size-12 shrink-0 place-items-center rounded-full border border-ink-muted/30 bg-primary font-bold text-on-primary"
+                className="relative isolate flex h-24 items-end overflow-hidden bg-primary px-5 pb-2 text-on-primary"
               >
-                {initialsOf(community.name)}
-              </span>
-              <span className="min-w-0">
-                <span className="block font-semibold text-ink">
-                  {community.name}
+                <TradePattern className="opacity-20 transition-transform duration-700 group-hover:scale-110" />
+                <span className="font-heading text-4xl font-bold">
+                  {initialsOf(community.name)}
                 </span>
-                {community.tagline && (
-                  <span className="line-clamp-2 text-sm text-ink-muted">
-                    {community.tagline}
-                  </span>
-                )}
               </span>
-              <ArrowRight
-                aria-hidden="true"
-                className="ml-auto size-5 shrink-0 text-link"
-              />
+              <span className="flex flex-1 items-end gap-3 p-5">
+                <span className="min-w-0 flex-1 self-start">
+                  <span className="block font-heading text-xl font-bold break-words text-ink">
+                    {community.name}
+                  </span>
+                  {community.tagline && (
+                    <span className="mt-1 line-clamp-2 text-ink-muted">
+                      {community.tagline}
+                    </span>
+                  )}
+                </span>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-6 shrink-0 text-link transition-transform group-hover:translate-x-1"
+                />
+              </span>
             </a>
-          </li>
+          </RevealItem>
         ))}
       </ul>
     </div>

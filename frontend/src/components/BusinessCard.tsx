@@ -36,15 +36,15 @@ export function BusinessCard({
   return (
     <div
       className={cn(
-        "@container relative isolate flex aspect-5/3 flex-col overflow-hidden rounded-card p-4 shadow-card",
-        to && "transition-transform hover:-translate-y-1",
+        "group/card @container relative isolate flex aspect-5/3 flex-col overflow-hidden rounded-card p-4 shadow-card",
+        to && "transition-transform duration-300 hover:-translate-y-1.5",
         className,
       )}
       style={{ backgroundColor: style.fill, color: style.text }}
     >
       <svg
         aria-hidden="true"
-        className="absolute inset-y-0 right-0 -z-10 h-full w-2/5 opacity-40 mask-[linear-gradient(to_right,transparent_12%,black_75%)]"
+        className="absolute inset-y-0 right-0 -z-10 h-full w-2/5 opacity-40 transition-transform duration-500 ease-out group-hover/card:scale-125 mask-[linear-gradient(to_right,transparent_12%,black_75%)]"
       >
         <defs>
           <pattern

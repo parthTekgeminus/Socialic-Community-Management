@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { BOTTOM_TABS, isActive } from "./navItems";
 
@@ -24,12 +25,15 @@ export function BottomTabs() {
                   active ? "text-link" : "text-ink-muted",
                 )}
               >
-                <span
-                  className={cn(
-                    "rounded-full px-4 py-1",
-                    active && "bg-primary-soft",
+                <span className="relative isolate px-4 py-1">
+                  {active && (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId="bottom-tab"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 -z-10 rounded-full bg-primary-soft"
+                    />
                   )}
-                >
                   <item.icon aria-hidden="true" className="size-5" />
                 </span>
                 {item.label}

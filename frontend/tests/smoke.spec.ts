@@ -119,6 +119,7 @@ async function setupMockApi(
   options: {
     role?: "member" | "community_admin";
     needsApproval?: boolean;
+    isNew?: boolean;
   } = {},
 ) {
   let signedIn = false;
@@ -126,6 +127,13 @@ async function setupMockApi(
   const activeUser = {
     ...MOCK_USER,
     role: options.role ?? MOCK_USER.role,
+    ...(options.isNew && {
+      firstName: "",
+      lastName: "",
+      designation: "",
+      employer: "",
+      isProfileSubmitted: false,
+    }),
   };
   const contacts: Array<{
     contactId: string;
@@ -226,6 +234,17 @@ async function setupMockApi(
 
   if (options.needsApproval) businesses[0].publicationStatus = "pending_review";
 
+  const colleague = {
+    uid: "usr_meera",
+    name: "Meera Desai",
+    phone: "+919800000055",
+    designation: "Partner",
+    employer: "Desai Logistics",
+    role: "member",
+    isYou: false,
+    cards: [],
+  };
+
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -235,12 +254,23 @@ async function setupMockApi(
     if (path === "/api/tenant/bootstrap" && method === "GET") {
       return route.fulfill({ json: MOCK_TENANT });
     }
-    
+
     if (path === "/api/tenant/settings" && method === "PATCH") {
       const { name } = request.postDataJSON() as { name: string };
       return route.fulfill({
         json: { ...MOCK_TENANT, branding: { ...MOCK_TENANT.branding, name } },
       });
+    }
+
+    if (path === "/api/members" && method === "GET") {
+      return route.fulfill({
+        json: { items: [colleague], total: 1, page: 1, limit: 20 },
+      });
+    }
+
+    if (path === "/api/members/usr_meera/role" && method === "PATCH") {
+      Object.assign(colleague, request.postDataJSON());
+      return route.fulfill({ json: { user: colleague } });
     }
 
     if (path === "/api/platform/communities" && method === "GET") {
@@ -978,7 +1008,6 @@ test("admins can approve a new card", async ({ page }) => {
   await expect(page.getByText("Nothing to check right now.")).toBeVisible();
 });
 
-
 test("admins can change the community settings", async ({ page }) => {
   await setupMockApi(page, { role: "community_admin" });
 
@@ -1002,4 +1031,48 @@ test("admins can change the community settings", async ({ page }) => {
   });
   await expect(page.getByText(/^Saved\./)).toBeVisible();
   await expect(page).toHaveTitle("Surat Traders — Socialic");
+});
+
+test("admins can make another member an admin", async ({ page }) => {
+  await setupMockApi(page, { role: "community_admin" });
+
+  await page.goto("/sign-in");
+  await page.getByLabel("Mobile number").fill("9800000001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
+
+  const mainNav = page.getByRole("navigation", { name: "Main" });
+  await mainNav.getByRole("link", { name: "Members" }).click();
+  await expect(page.getByText("Partner, Desai Logistics")).toBeVisible();
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Make Meera Desai an admin" }).click();
+  await expect(
+    page.getByRole("button", { name: "Remove Meera Desai as admin" }),
+  ).toBeVisible();
+});
+
+test("new members say who they are when they join", async ({ page }) => {
+  await setupMockApi(page, { isNew: true });
+
+  await page.goto("/sign-in");
+  await page.getByLabel("Mobile number").fill("9800000001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
+
+  await expect(page).toHaveURL(/\/welcome$/);
+  await page.getByLabel("First name").fill("Meera");
+  await page.getByLabel("Last name").fill("Desai");
+  await page.getByLabel("What you do (optional)").fill("Partner");
+  await expect(page.getByText("Meera Desai")).toBeVisible();
+  await page.getByRole("button", { name: "Join Socialic" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "You're in, Meera" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Make my business card" }),
+  ).toHaveAttribute("href", "/businesses/new");
 });

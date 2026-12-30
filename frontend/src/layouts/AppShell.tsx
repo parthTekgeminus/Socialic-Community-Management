@@ -5,7 +5,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router";
-import { MotionConfig, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   BadgeCheck,
   BookUser,
@@ -14,6 +14,7 @@ import {
   Plus,
   Settings,
   UserRound,
+  Users,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -40,7 +41,10 @@ export function AppShell() {
   const initializing = useAuthStore((s) => s.initializing);
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // No footer while someone is signing in or answering questions.
+  const isBusy =
+    pathname === "/sign-in" || new URLSearchParams(search).has("step");
 
   const handleLogout = async () => {
     await logout();
@@ -52,7 +56,6 @@ export function AppShell() {
     "M";
 
   return (
-    <MotionConfig reducedMotion="user">
       <div className={cn("flex min-h-dvh flex-col", user && "pb-20 md:pb-0")}>
         <header className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
@@ -79,13 +82,28 @@ export function AppShell() {
                           to={item.to}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "flex items-center gap-1.5 rounded-btn px-3.5 py-2 text-sm font-semibold transition-colors",
+                            "relative isolate flex items-center gap-1.5 rounded-btn px-3.5 py-2 text-sm font-semibold transition-colors",
                             active
-                              ? "bg-primary-soft text-link"
+                              ? "text-link"
                               : "text-ink-muted hover:bg-surface-alt hover:text-ink",
                           )}
                         >
-                          <item.icon aria-hidden="true" className="size-4" />
+                          {active && (
+                            <motion.span
+                              aria-hidden="true"
+                              layoutId="top-nav"
+                              transition={{
+                                type: "spring",
+                                stiffness: 420,
+                                damping: 34,
+                              }}
+                              className="absolute inset-0 -z-10 rounded-btn bg-primary-soft"
+                            />
+                          )}
+                          <item.icon
+                            aria-hidden="true"
+                            className="hidden size-4 lg:block"
+                          />
                           {item.label}
                         </Link>
                       </li>
@@ -130,6 +148,13 @@ export function AppShell() {
                         className="size-4 text-ink-muted"
                       />
                       My card
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate("/members")}>
+                      <Users
+                        aria-hidden="true"
+                        className="size-4 text-ink-muted"
+                      />
+                      Members
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/contacts")}>
                       <BookUser
@@ -180,7 +205,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1">
+        <main className="flex-1 overflow-x-clip">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 10 }}
@@ -191,9 +216,8 @@ export function AppShell() {
           </motion.div>
         </main>
 
-        {user ? <BottomTabs /> : !initializing && <Footer />}
+        {user ? <BottomTabs /> : !initializing && !isBusy && <Footer />}
         <ScrollRestoration />
       </div>
-    </MotionConfig>
   );
 }

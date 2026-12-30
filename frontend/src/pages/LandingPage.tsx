@@ -1,9 +1,13 @@
 import { Link } from "react-router";
-import { MessageCircle, Search } from "lucide-react";
+import { motion } from "framer-motion";
+import { MessageCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CardStack } from "../components/CardStack";
 import { CategoryTiles } from "../components/CategoryTiles";
+import { Reveal, RevealItem } from "../components/motion/Reveal";
+import { SearchScene } from "../components/SearchScene";
+import { TradePattern } from "../components/TradePattern";
 import { useTenantStore } from "../stores/useTenantStore";
 
 const STEPS = [
@@ -40,15 +44,15 @@ export function LandingPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/sign-in"
-              className={cn(buttonVariants({ size: "lg" }), "h-12 text-base")}
+              className={cn(buttonVariants(), "h-14 px-6 text-lg")}
             >
               <MessageCircle aria-hidden="true" /> Sign in with WhatsApp
             </Link>
             <Link
               to="/get-started?step=kind"
               className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "h-12 text-base",
+                buttonVariants({ variant: "outline" }),
+                "h-14 px-6 text-lg",
               )}
             >
               Start your own community
@@ -58,33 +62,17 @@ export function LandingPage() {
         <CardStack className="mx-auto w-full max-w-lg text-ink" />
       </section>
 
-      <section className="grid items-center gap-8 rounded-card bg-primary p-6 text-on-primary sm:p-10 lg:grid-cols-2">
+      <Reveal className="relative isolate grid items-center gap-10 overflow-hidden rounded-3xl bg-primary p-6 text-on-primary sm:p-12 lg:grid-cols-2">
+        <TradePattern />
         <div>
-          <h2 className="text-3xl sm:text-4xl">Just say what you need</h2>
-          <p className="mt-3 max-w-md text-lg">
+          <h2 className="text-3xl sm:text-5xl">Just say what you need</h2>
+          <p className="mt-4 max-w-md text-lg">
             Ask the way you'd ask a friend. Answers come only from businesses
             listed in this community.
           </p>
         </div>
-        <ul className="space-y-3">
-          {[
-            "Who makes wooden boxes in Pune?",
-            "Someone to handle GST filing",
-            "Cold storage transport to Mumbai",
-          ].map((example) => (
-            <li
-              key={example}
-              className="flex items-center gap-3 rounded-btn bg-surface px-4 py-3 text-ink"
-            >
-              <Search
-                aria-hidden="true"
-                className="size-5 shrink-0 text-ink-muted"
-              />
-              {example}
-            </li>
-          ))}
-        </ul>
-      </section>
+        <SearchScene />
+      </Reveal>
 
       <CategoryTiles title="Find members by trade" />
 
@@ -92,12 +80,20 @@ export function LandingPage() {
         <h2 className="text-3xl text-ink">How to join</h2>
         <ol className="mt-6 grid gap-8 md:grid-cols-3">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="border-t-2 border-ink pt-4">
-              <h3 className="text-xl text-ink">
+            <RevealItem key={step.title} index={index}>
+              <motion.span
+                aria-hidden="true"
+                initial={{ scaleX: 0 }}
+                whileInView={{ scaleX: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: index * 0.25 }}
+                className="block h-0.5 origin-left bg-ink"
+              />
+              <h3 className="mt-4 text-xl text-ink">
                 {index + 1}. {step.title}
               </h3>
               <p className="mt-2 text-ink-muted">{step.text}</p>
-            </li>
+            </RevealItem>
           ))}
         </ol>
       </section>

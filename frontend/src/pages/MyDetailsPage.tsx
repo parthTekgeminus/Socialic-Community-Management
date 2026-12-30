@@ -139,6 +139,10 @@ function DetailsForm({
   return (
     <form onSubmit={(event) => void save(event)} className="space-y-10">
       <Group title="Your name">
+        <p className="text-ink-muted sm:col-span-2">
+          Members can see your name, what you do and your company. Only admins
+          can see your phone number, unless it's on your business card.
+        </p>
         {field("firstName", "First name", {
           required: true,
           maxLength: 80,

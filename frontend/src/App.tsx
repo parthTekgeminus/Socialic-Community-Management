@@ -1,3 +1,4 @@
+import { MotionConfig } from "framer-motion";
 import { BrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { Spinner } from "@/components/ui/spinner";
@@ -19,15 +20,21 @@ export function App() {
 
   if (!tenant) {
     return (
-      <BrowserRouter>
-        <main className="min-h-dvh bg-page">
-          <GetStartedPage standalone />
-        </main>
-      </BrowserRouter>
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter>
+          <main className="min-h-dvh overflow-x-clip bg-page">
+            <GetStartedPage standalone />
+          </main>
+        </BrowserRouter>
+      </MotionConfig>
     );
   }
 
-  return <RouterProvider router={router} />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <RouterProvider router={router} />
+    </MotionConfig>
+  );
 }
 
 export default App;
