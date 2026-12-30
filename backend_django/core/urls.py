@@ -1,12 +1,13 @@
 from django.urls import path
 
-from core.routes import auth, businesses, contacts, health, platform, reviews, search, tenant
+from core.routes import auth, businesses, community_settings, contacts, health, platform, reviews, search, tenant
 
 urlpatterns = [
     path("health", health.health),
     path("api/health", health.health),
     path("api/tenant/bootstrap", tenant.tenant_bootstrap),
     path("api/tenant/taxonomies", tenant.tenant_taxonomies),
+    path("api/tenant/settings", community_settings.update_settings),
     path("api/auth/otp/request", auth.auth_otp_request),
     path("api/auth/otp/verify", auth.auth_otp_verify),
     path("api/auth/refresh", auth.auth_refresh),

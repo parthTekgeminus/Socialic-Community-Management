@@ -170,6 +170,8 @@
 @layer base {
   html {
     background: var(--c-bg);
+    /** keeps the box in use clear of the bars at the bottom of the screen. */
+    scroll-padding-bottom: 14rem;
   }
 
   body {

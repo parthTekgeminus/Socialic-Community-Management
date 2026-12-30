@@ -18,6 +18,7 @@ import {
   draftSlug,
   type CommunityDraft,
 } from "../../utils/communityDraft";
+import { AccessChoice } from "../AccessChoice";
 import { Field, Option, StepForm } from "../StepForm";
 import { CommunityPreview } from "./CommunityPreview";
 import { ThemePicker } from "./ThemePicker";
@@ -296,23 +297,10 @@ export function CreateCommunity({
 
       {step === "access" && (
         <>
-          <fieldset className="space-y-3">
-            <legend className="sr-only">Who can look around?</legend>
-            <Option
-              type="radio"
-              title="Anyone"
-              text="Visitors can open business pages. Phone numbers and emails stay hidden until they sign in."
-              checked={draft.publicDirectory}
-              onChange={() => update({ publicDirectory: true })}
-            />
-            <Option
-              type="radio"
-              title="Members only"
-              text="People can find your community's name, but must sign in to see any business."
-              checked={!draft.publicDirectory}
-              onChange={() => update({ publicDirectory: false })}
-            />
-          </fieldset>
+          <AccessChoice
+            isPublic={draft.publicDirectory}
+            onChange={(publicDirectory) => update({ publicDirectory })}
+          />
           {isGroup && (
             <fieldset className="space-y-3">
               <legend className="mb-3 font-heading text-xl font-bold text-ink">

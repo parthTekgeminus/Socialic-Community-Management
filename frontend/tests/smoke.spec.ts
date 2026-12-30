@@ -235,6 +235,13 @@ async function setupMockApi(
     if (path === "/api/tenant/bootstrap" && method === "GET") {
       return route.fulfill({ json: MOCK_TENANT });
     }
+    
+    if (path === "/api/tenant/settings" && method === "PATCH") {
+      const { name } = request.postDataJSON() as { name: string };
+      return route.fulfill({
+        json: { ...MOCK_TENANT, branding: { ...MOCK_TENANT.branding, name } },
+      });
+    }
 
     if (path === "/api/platform/communities" && method === "GET") {
       return route.fulfill({
@@ -969,4 +976,30 @@ test("admins can approve a new card", async ({ page }) => {
     "Narmada Timber & Crates is live.",
   );
   await expect(page.getByText("Nothing to check right now.")).toBeVisible();
+});
+
+
+test("admins can change the community settings", async ({ page }) => {
+  await setupMockApi(page, { role: "community_admin" });
+
+  await page.goto("/sign-in");
+  await page.getByLabel("Mobile number").fill("9800000001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
+
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Community settings" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Surat Traders");
+  await page.getByRole("checkbox", { name: /Check businesses first/ }).check();
+
+  const saving = page.waitForRequest("**/api/tenant/settings");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  // Only what changed is sent.
+  expect((await saving).postDataJSON()).toEqual({
+    name: "Surat Traders",
+    requireAdminApproval: true,
+  });
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  await expect(page).toHaveTitle("Surat Traders — Socialic");
 });

@@ -229,7 +229,7 @@ export function MemberHome() {
       )}
 
       {announcement && (
-        <p className="rounded-card bg-info-soft p-4 text-info">
+        <p className="rounded-card bg-info-soft p-4 break-words whitespace-pre-line text-info">
           {announcement}
         </p>
       )}

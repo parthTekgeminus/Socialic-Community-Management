@@ -5,8 +5,9 @@ import { BusinessDirectoryPage } from "./pages/BusinessDirectoryPage";
 import { BusinessCreatePage } from "./pages/BusinessCreatePage";
 import { BusinessEditPage } from "./pages/BusinessEditPage";
 import { GetStartedPage } from "./pages/GetStartedPage";
+import { CommunitySettingsPage } from "./pages/CommunitySettingsPage";
 import { ContactsPage } from "./pages/ContactsPage";
-import { HomePage } from "./pages/HomePage"
+import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { MyCardPage } from "./pages/MyCardPage";
 import { MyDetailsPage } from "./pages/MyDetailsPage";
@@ -28,10 +29,11 @@ export const router = createBrowserRouter([
         children: [
           { path: "businesses", element: <BusinessDirectoryPage /> },
           { path: "review", element: <ReviewPage /> },
+          { path: "settings", element: <CommunitySettingsPage /> },
           { path: "contacts", element: <ContactsPage /> },
           { path: "dashboard", element: <Navigate to="/" replace /> },
           { path: "profile", element: <MyCardPage /> },
-          { path: "profile/details", element: <MyDetailsPage/> },
+          { path: "profile/details", element: <MyDetailsPage /> },
           { path: "businesses/new", element: <BusinessCreatePage /> },
           {
             path: "businesses/:businessId/edit",

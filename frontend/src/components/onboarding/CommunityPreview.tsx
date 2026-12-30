@@ -11,8 +11,11 @@ import { initialsOf } from "../../utils/formatters";
 import { BusinessCard } from "../BusinessCard";
 
 /** A small picture of the new community. Changes as they type. */
-export function CommunityPreview({ draft }: { draft: CommunityDraft }) {
-  const theme = useMemo(() => resolveTheme(null, draft.themeId), [draft.themeId]);
+export function CommunityPreview({ draft }: { draft: Pick<CommunityDraft, "name" | "slug" | "tagline" | "themeId">; }) {
+  const theme = useMemo(
+    () => resolveTheme(null, draft.themeId),
+    [draft.themeId],
+  );
   const name = draft.name.trim() || "Your community";
 
   useEffect(() => theme.fonts.forEach(loadFont), [theme]);

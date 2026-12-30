@@ -33,6 +33,8 @@ export async function fetchTenantBootstrap(
   const response = await fetch("/api/tenant/bootstrap", {
     method: "GET",
     headers,
+    // Settings can change, so never show a copy the browser kept.
+    cache: "no-cache",
     signal,
   });
 

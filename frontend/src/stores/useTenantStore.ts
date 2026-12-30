@@ -10,10 +10,10 @@ import { useThemeStore } from "./useThemeStore";
 export function applyTenantBranding(tenant: PublicTenant | null): void {
   useThemeStore.getState().syncFromBranding(tenant?.branding ?? null);
   if (typeof document === "undefined") return;
-  document.title = 
-  tenant && tenant.branding.name !== "Socialic"
-    ? `${tenant.branding.name} — Socialic` 
-    : "Socialic";
+  document.title =
+    tenant && tenant.branding.name !== "Socialic"
+      ? `${tenant.branding.name} — Socialic`
+      : "Socialic";
 }
 
 function getTenantStorageKey(): string {
@@ -28,6 +28,8 @@ interface TenantState {
   loading: boolean;
   error: string | null;
   bootstrap: () => Promise<void>;
+  /** Use the settings an admin has just saved. */
+  setTenant: (tenant: PublicTenant) => void;
 }
 
 let activeController: AbortController | null = null;
@@ -67,6 +69,11 @@ export const useTenantStore = create<TenantState>()(
           applyTenantBranding(null);
           set({ tenant: null, loading: false, error: message });
         }
+      },
+      setTenant: (tenant) => {
+        activeController?.abort();
+        applyTenantBranding(tenant);
+        set({ tenant, loading: false, error: null });
       },
     }),
     {

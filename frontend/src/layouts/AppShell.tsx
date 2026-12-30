@@ -12,6 +12,7 @@ import {
   LogIn,
   LogOut,
   Plus,
+  Settings,
   UserRound,
 } from "lucide-react";
 import {
@@ -153,6 +154,15 @@ export function AppShell() {
                           className="size-4 text-ink-muted"
                         />
                         Cards to check{toCheck > 0 && ` (${toCheck})`}
+                      </DropdownMenuItem>
+                    )}
+                    {isAdmin && (
+                      <DropdownMenuItem onClick={() => navigate("/settings")}>
+                        <Settings
+                          aria-hidden="true"
+                          className="size-4 text-ink-muted"
+                        />
+                        Community settings
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuSeparator />
